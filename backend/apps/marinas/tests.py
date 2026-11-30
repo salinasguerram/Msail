@@ -14,6 +14,7 @@ from rest_framework.test import APITestCase
 
 from apps.geo.models import Country, Region
 
+from .management.commands.seed_marinas import MARINAS, NEW_MARINAS
 from .models import Marina, MarinaPhoto
 
 MEDIA = tempfile.mkdtemp(prefix="msail-test-marinas-")
@@ -30,6 +31,8 @@ class MarinaApiTests(APITestCase):
     def setUpTestData(cls):
         call_command("seed_base", stdout=StringIO())
         call_command("seed_marinas", stdout=StringIO())
+        # Las pruebas usan las seis marinas originales del seed, con datos conocidos.
+        Marina.objects.filter(name__in=[m[0] for m in NEW_MARINAS]).delete()
         Marina.objects.create(
             name="Marina Oculta", slug="marina-oculta", country=Country.objects.get(iso_code="ES"), city="Palma", is_published=False
         )
@@ -81,7 +84,8 @@ class MarinaApiTests(APITestCase):
 
     def test_seed_is_idempotent(self):
         call_command("seed_marinas", stdout=StringIO())
-        self.assertEqual(Marina.objects.count(), 7)
+        call_command("seed_marinas", stdout=StringIO())
+        self.assertEqual(Marina.objects.count(), len(MARINAS) + 1)
 
 
 @override_settings(MEDIA_ROOT=MEDIA)

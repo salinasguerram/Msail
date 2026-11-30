@@ -74,6 +74,100 @@ PROFESSIONALS = [
     },
 ]
 
+# ---- Ampliación de noviembre de 2026: velerías de los buscadores oficiales de Quantum Sails y UK Sailmakers
+# (dirección, teléfono y ubicación publicados por cada marca) y talleres de OpenStreetMap con sitio web.
+# Sin emails: los pedidos de presupuesto a profesionales no confirmados los reenvía el equipo de MSAIL.
+QUANTUM = "https://www.quantumsails.com/en/lofts/"
+UKSAIL = "https://www.uksailmakers.com/lofts/"
+# nombre, especialidades, país, región, ciudad, dirección, teléfono, web, lat, lng, es representante (no taller propio)
+LOFTS = [
+    ("Quantum Sails Argentina", ["sailmaking"], "AR", "buenos-aires", "Pilar", "Saraví 850, Lote 20",
+     "+54 9 11 5421 9803", QUANTUM + "Quantum-Sails-Argentina", -34.4425, -58.8448, False),
+    ("Quantum Sails Uruguay", ["sailmaking"], "UY", None, "Montevideo", "Alejandro Chucarro 1168",
+     "+598 99 878 918", QUANTUM + "Quantum-Sails-Uruguay", -34.9110, -56.1473, True),
+    ("Quantum Sails Brasil", ["sailmaking"], "BR", None, "Porto Alegre", "Av. Juca Batista 3250, Bloco A, Ipanema",
+     "+55 51 3266 0523", QUANTUM + "Quantum-Sails-South-America", -30.1530, -51.2009, False),
+    ("Quantum Sails Chile", ["sailmaking"], "CL", None, "Santiago (Lo Barnechea)", "Av. La Dehesa 2472, Lo Barnechea",
+     "+54 9 11 5421 9803", QUANTUM + "Chile", -33.3486, -70.5215, True),
+    ("Quantum Sails Perú", ["sailmaking"], "PE", None, "Lima (Miraflores)", "Pedro Venturo 431, La Aurora, Miraflores",
+     "+51 998 134 242", QUANTUM + "Quantum-Sails-Peru", -12.1223, -77.0145, True),
+    ("Quantum Sails Chicago", ["sailmaking"], "US", None, "Chicago", "2323 S Michigan Ave",
+     "+1 312 225 0801", QUANTUM + "Chicago", 41.8512, -87.6232, False),
+    ("Quantum Sails Newport", ["sailmaking"], "US", "rhode-island-newport", "Portsmouth (Rhode Island)", "1170 East Main Road #4",
+     "+1 401 849 7700", QUANTUM + "Newport", 41.5659, -71.2536, False),
+    ("Quantum Sails San Diego", ["sailmaking"], "US", "california-san-diego", "San Diego", "2832 Cañon Street",
+     "+1 619 226 2422", QUANTUM + "San-Diego", 32.7209, -117.2303, False),
+    ("Quantum Sails Pacific", ["sailmaking"], "US", None, "Point Richmond (bahía de San Francisco)", "1230 Brickyard Cove Road #200",
+     "+1 510 234 4334", QUANTUM + "Pacific", 37.9109, -122.3798, False),
+    ("Quantum Sails New Orleans", ["sailmaking"], "US", None, "Nueva Orleans", "404 S. Roadway Drive",
+     "+1 504 283 4058", QUANTUM + "New-Orleans", 30.0240, -90.1155, False),
+    ("Quantum Sails Hamble", ["sailmaking"], "GB", None, "Hamble", "Hamble Yacht Services, Port Hamble",
+     "+44 23 8078 3160", QUANTUM + "Hamble", 50.8632, -1.3138, False),
+    ("Quantum Sails Palma", ["sailmaking"], "ES", "balearic-islands-palma", "Alaró (Mallorca)", "Avenida Constitución 71",
+     "+34 971 518 370", QUANTUM + "Quantum-Sails-Alaro", 39.7030, 2.7940, False),
+    ("Quantum Sails Spain", ["sailmaking"], "ES", "catalonia-barcelona", "Vilassar de Mar", "Avinguda Progrés 2",
+     "+34 932 242 778", QUANTUM + "Spain", 41.5090, 2.3748, False),
+    ("Quantum Sails France Méditerranée", ["sailmaking"], "FR", "french-riviera-saint-tropez", "Cogolin", "19 rue André-Marie Ampère",
+     "+33 6 29 10 24 94", QUANTUM + "Quantum-Sails-France-Mediterranee", 43.2571, 6.5280, False),
+    ("Quantum Sails Cagliari", ["sailmaking"], "IT", None, "Selargius (Cerdeña)", "Via Antonio Meucci 10",
+     "+39 070 860 0313", QUANTUM + "Cagliari", 39.2626, 9.1769, False),
+    ("Quantum Sails Copenhagen", ["sailmaking"], "DK", None, "Copenhague", "Uplandsgade 70",
+     "+45 41 12 06 18", QUANTUM + "Copenhagen", 55.6691, 12.6148, False),
+    ("Quantum Sails Flensburg", ["sailmaking"], "DE", None, "Wees (Flensburgo)", "Birklück 13",
+     "+49 461 40 68 63 10", QUANTUM + "Germany", 54.8061, 9.5088, False),
+    ("Quantum Sails Greece", ["sailmaking"], "GR", None, "Atenas (Moschato)", "Ilisou 227-229, Moschato",
+     "+30 210 957 8760", QUANTUM + "Greece", 37.9566, 23.6924, False),
+    ("Quantum Sails Hobart", ["sailmaking"], "AU", None, "Hobart (Sandy Bay)", "Derwent Sailing Squadron, 23 Marieville Esplanade",
+     "+61 435 309 123", QUANTUM + "Hobart", -42.8986, 147.3315, False),
+    ("Quantum Sails Melbourne", ["sailmaking"], "AU", None, "Mornington", "Factory 5, Quantum Way",
+     "+61 3 5975 1119", QUANTUM + "Melbourne", -38.2337, 145.0576, False),
+    ("Quantum Sails Hong Kong", ["sailmaking"], "HK", None, "Pui O (Lantau)", "Pui O Beach, South Lantau",
+     "+852 6764 0818", QUANTUM + "China", 22.2399, 113.9766, False),
+    ("Antigua Rigging Ltd", ["rigging", "sailmaking"], "AG", None, "Falmouth", "Rhodes Lane",
+     "+1 268 562 1294", QUANTUM + "Antigua-Rigging-Ltd", 17.0227, -61.7757, True),
+    ("UK Sailmakers Miami", ["sailmaking"], "US", "florida-miami", "Miami (Coconut Grove)", "2801 SW 31st Ave #2A",
+     "+1 305 567 1773", UKSAIL + "miami/", 25.7389, -80.2437, False),
+    ("UK Sailmakers San Francisco", ["sailmaking"], "US", None, "Alameda (bahía de San Francisco)", "2021 Alaska Packer Pl, Suite 17",
+     "+1 510 523 3966", UKSAIL + "san-francisco/", 37.7781, -122.2550, False),
+    ("UK Sailmakers Los Angeles", ["sailmaking"], "US", None, "Venice (Los Ángeles)", "1731 Abbot Kinney Blvd",
+     "+1 310 822 1203", UKSAIL + "los-angeles/", 33.9889, -118.4620, False),
+    ("UK Sailmakers Northeast", ["sailmaking"], "US", None, "Mamaroneck (Nueva York)", "161 E. Boston Post Rd",
+     "+1 914 600 8800", UKSAIL + "northeast/", 40.9492, -73.7316, False),
+    ("UK Sailmakers Hong Kong", ["sailmaking"], "HK", None, "Wong Chuk Hang", "19A Heung Wah Building, 12 Wong Chuk Hang Road",
+     "+852 2775 7711", UKSAIL + "hong-kong/", 22.2491, 114.1672, False),
+    ("UK Sailmakers Fremantle", ["sailmaking"], "AU", None, "Fremantle", "177 South Terrace",
+     "+61 8 9336 2161", UKSAIL + "fremantle/", -32.0567, 115.7495, False),
+]
+PROFESSIONALS += [
+    {
+        "name": name, "specialties": specialties, "country": iso, "region": region, "city": city, "address": address,
+        "phone": phone, "website": web, "lat": lat, "lng": lng,
+        "headline": ("Representante autorizado de " if dealer else "Velería ")
+        + ("Quantum Sails." if "quantumsails" in web else "UK Sailmakers.")
+        + (" Rigging y velas." if "rigging" in specialties else " Velas nuevas, reparación y servicio."),
+        "description": "Datos del buscador de velerías de la marca. Conviene confirmar horarios y servicios antes de ir.",
+    }
+    for name, specialties, iso, region, city, address, phone, web, lat, lng, dealer in LOFTS
+]
+PROFESSIONALS += [
+    {
+        "name": "A&F Sails",
+        "specialties": ["sailmaking", "canvas"],
+        "headline": "Reparación de velas, biminis, capotas y toldos.",
+        "country": "AG", "region": None, "city": "English Harbour", "address": "Nelson's Dockyard",
+        "website": "https://www.afsails.com", "lat": 17.0080, "lng": -61.7656,
+        "description": "Velería y tapicería náutica en Nelson's Dockyard (Antigua), sede de las regatas de Antigua.",
+    },
+    {
+        "name": "Incidence Sails",
+        "specialties": ["sailmaking"],
+        "headline": "Velería francesa de regata y crucero.",
+        "country": "FR", "region": None, "city": "Brest", "address": "520 rue Alain Colas",
+        "website": "https://www.incidence-sails.com", "lat": 48.3906, "lng": -4.4432,
+        "description": "Velería con sede en el puerto de Brest (Bretaña).",
+    },
+]
+
 
 class Command(BaseCommand):
     help = "Carga profesionales reales para el directorio (requiere seed_base)."

@@ -14,6 +14,7 @@ from rest_framework.test import APITestCase
 
 from apps.geo.models import Country
 
+from .management.commands.seed_professionals import PROFESSIONALS
 from .models import DEFAULT_SPECIALTIES, Professional, ProfessionalPhoto, Specialty
 
 MEDIA = tempfile.mkdtemp(prefix="msail-test-pros-")
@@ -30,6 +31,8 @@ class DirectoryApiTests(APITestCase):
     def setUpTestData(cls):
         call_command("seed_base", stdout=StringIO())
         call_command("seed_professionals", stdout=StringIO())
+        # Las pruebas usan los cinco profesionales originales del seed, con datos conocidos.
+        Professional.objects.filter(name__in=[p["name"] for p in PROFESSIONALS[5:]]).delete()
         hidden = Professional.objects.create(name="Oculto", slug="oculto", country=Country.objects.get(iso_code="ES"), city="Palma", is_published=False)
         hidden.specialties.set([Specialty.objects.get(slug="rigging")])
 
@@ -78,7 +81,8 @@ class DirectoryApiTests(APITestCase):
 
     def test_seed_is_idempotent(self):
         call_command("seed_professionals", stdout=StringIO())
-        self.assertEqual(Professional.objects.count(), 6)
+        call_command("seed_professionals", stdout=StringIO())
+        self.assertEqual(Professional.objects.count(), len(PROFESSIONALS) + 1)
 
 
 @override_settings(MEDIA_ROOT=MEDIA)
