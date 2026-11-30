@@ -40,6 +40,10 @@ COUNTRIES = [
     ("ZA", "Sudáfrica", "South Africa", Continent.AFRICA, -30.6, 22.9),
     ("AE", "Emiratos Árabes Unidos", "United Arab Emirates", Continent.ASIA, 23.4, 53.8),
     ("JP", "Japón", "Japan", Continent.ASIA, 36.2, 138.3),
+    ("HK", "Hong Kong", "Hong Kong", Continent.ASIA, 22.3, 114.2),
+    ("PL", "Polonia", "Poland", Continent.EUROPE, 51.9, 19.1),
+    ("BM", "Bermudas", "Bermuda", Continent.NORTH_AMERICA, 32.3, -64.8),
+    ("AG", "Antigua y Barbuda", "Antigua and Barbuda", Continent.NORTH_AMERICA, 17.1, -61.8),
 ]
 
 # iso país, nombre ES, nombre EN, lat, lng

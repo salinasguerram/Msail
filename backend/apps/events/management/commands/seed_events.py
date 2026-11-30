@@ -29,7 +29,7 @@ EVENTS = [
         "name": "Rolex Sydney Hobart Yacht Race 2026",
         "type": EventType.OFFSHORE, "start": date(2026, 12, 26), "end": None,
         "country": "AU", "region": "sydney", "city": "Sídney", "venue": "Sydney Harbour (largada en Nielsen Park)",
-        "lat": -33.8510, "lng": 151.2680, "organizer": "Cruising Yacht Club of Australia",
+        "lat": -33.8510, "lng": 151.2680, "club": "cruising-yacht-club-of-australia",
         "classes": ["irc"], "website": "https://rolexsydneyhobart.com",
         "categories": [("Primero en llegar (line honours)", None), ("IRC General · Tattersall Cup", "irc")],
         "description": "81ª edición. 628 millas náuticas de Sídney a Hobart (Tasmania). Largada el 26 de diciembre a las 13:00.",
@@ -69,7 +69,7 @@ EVENTS = [
         "name": "Rolex Fastnet Race 2027",
         "type": EventType.OFFSHORE, "start": date(2027, 7, 24), "end": None,
         "country": "GB", "region": "isle-of-wight-cowes", "city": "Cowes", "venue": "Largada en Cowes, llegada en Cherbourg",
-        "lat": 50.7666, "lng": -1.3012, "organizer": "Royal Ocean Racing Club (RORC)",
+        "lat": 50.7666, "lng": -1.3012, "club": "royal-ocean-racing-club",
         "classes": ["irc"],
         "description": "Parte del Admiral's Cup 2027. Llegada en Cherbourg-en-Cotentin (Francia).",
     },
@@ -90,7 +90,7 @@ EVENTS = [
         "name": "Semana Internacional de Vela de Ilhabela 2026",
         "type": EventType.INSHORE, "start": date(2026, 7, 24), "end": date(2026, 8, 1),
         "country": "BR", "region": None, "city": "Ilhabela", "venue": "Canal de São Sebastião",
-        "lat": -23.7780, "lng": -45.3580, "organizer": "Yacht Club de Ilhabela",
+        "lat": -23.7780, "lng": -45.3580, "club": "yacht-club-de-ilhabela",
         "classes": ["orc"],
         "description": "53ª edición, la regata de cruceros más grande de Sudamérica.",
     },
@@ -144,6 +144,213 @@ EVENTS = [
         ],
         "description": "47ª edición. 606 millas náuticas alrededor de Sicilia. El plazo para terminar vence el 24 de octubre.",
     },
+    # ---------- Ampliación de noviembre de 2026 (fechas de los organizadores o de la prensa especializada)
+    # Ya disputadas
+    {
+        "name": "Copa Rolex Circuito Atlántico Sur 2026",
+        "type": EventType.OFFSHORE, "start": date(2026, 1, 24), "end": date(2026, 1, 30),
+        "country": "UY", "region": None, "city": "Punta del Este", "venue": "Regata Buenos Aires – Punta del Este y bahía de Punta del Este",
+        "lat": -34.9643, "lng": -54.9500, "club": "yacht-club-punta-del-este",
+        "classes": ["orc"], "website": "https://rcas.org.ar",
+        "categories": [("ORC 1", "orc")],
+        "results": [
+            ("ORC 1", 1, "Crioula", "Eduardo Plass", "BR", "TP52. Ganó también la Cinta Azul de la Buenos Aires – Punta del Este"),
+        ],
+        "description": "Coorganizada por el Yacht Club Argentino y el Yacht Club Punta del Este, con unos 50 barcos. "
+                       "Abrió con la regata Buenos Aires – Punta del Este, a 75 años de su primera edición (1951).",
+    },
+    {
+        "name": "MEXORC 2026",
+        "type": EventType.INSHORE, "start": date(2026, 3, 7), "end": date(2026, 3, 11),
+        "country": "MX", "region": None, "city": "Puerto Vallarta", "venue": "Marina Vallarta, bahía de Banderas",
+        "lat": 20.6650, "lng": -105.2530, "organizer": "MEXORC",
+        "classes": [], "website": "https://www.mexorc.com.mx",
+        "description": "Regata de barcos grandes en la bahía de Banderas (México), con base en Marina Vallarta.",
+    },
+    {
+        "name": "37ª Refeno – Regata Internacional Recife – Fernando de Noronha",
+        "type": EventType.OFFSHORE, "start": date(2026, 9, 19), "end": None,
+        "country": "BR", "region": None, "city": "Recife", "venue": "Largada en el Marco Zero de Recife, llegada en Fernando de Noronha",
+        "lat": -8.0630, "lng": -34.8710, "club": "cabanga-iate-clube-de-pernambuco",
+        "classes": [], "website": "https://www.refeno.com.br",
+        "documents": [
+            ("Aviso de regata", DocumentKind.NOTICE_OF_RACE,
+             "https://cabanga.com.br/wp-content/uploads/2026/02/Aviso-de-Regata-37a-Regata-Internacional-Recife-Fernando-de-Noronha-Refeno-2026.pdf"),
+        ],
+        "description": "Unas 300 millas de Recife al archipiélago de Fernando de Noronha. La edición 2026 reunió 94 barcos y unos 700 navegantes.",
+    },
+    {
+        "name": "Regata Interclubes 2026 (Campeonato Nacional Oceánico)",
+        "type": EventType.OFFSHORE, "start": date(2026, 11, 21), "end": date(2026, 11, 22),
+        "country": "CL", "region": "valparaiso-papudo", "city": "Algarrobo", "venue": "Cofradía Náutica del Pacífico Austral",
+        "lat": -33.3612, "lng": -71.6859, "club": "cofradia-nautica-del-pacifico-austral",
+        "classes": ["irc"],
+        "description": "Fecha del Campeonato Nacional de Veleros Oceánicos 2026-2027 de Chile, después de la Regata Off Valparaíso.",
+    },
+    # Próximas
+    {
+        "name": "Campeonato Mundial de Vela 2027 · Fortaleza",
+        "type": EventType.OLYMPIC, "start": date(2027, 1, 15), "end": date(2027, 1, 23),
+        "country": "BR", "region": None, "city": "Fortaleza", "venue": "Praia de Iracema",
+        "lat": -3.7200, "lng": -38.5100, "organizer": "World Sailing", "level": "world",
+        "classes": ["ilca-7", "ilca-6", "iqfoil", "formula-kite"], "website": "https://www.sailing.org",
+        "categories": [("ILCA 7", "ilca-7"), ("ILCA 6", "ilca-6"), ("iQFOiL", "iqfoil"), ("Formula Kite", "formula-kite")],
+        "description": "Primera parte del Mundial de clases olímpicas 2027: las clases individuales (tabla, kite y vela ligera) "
+                       "y la vela paralímpica. La segunda parte es en Gdynia (Polonia) en julio.",
+    },
+    {
+        "name": "The Southernmost Regatta 2027",
+        "type": EventType.INSHORE, "start": date(2027, 1, 18), "end": date(2027, 1, 22),
+        "country": "US", "region": None, "city": "Key West", "venue": "Key West (Florida)",
+        "lat": 24.5550, "lng": -81.8000, "organizer": "The Southernmost Regatta",
+        "classes": [], "website": "https://www.thesouthernmostregatta.com",
+        "description": "La semana de regatas de enero en Key West. Fechas del aviso de regata 2027.",
+    },
+    {
+        "name": "RORC Caribbean 600 2027",
+        "type": EventType.OFFSHORE, "start": date(2027, 2, 22), "end": None,
+        "country": "AG", "region": None, "city": "English Harbour", "venue": "Largada frente a Fort Charlotte (Antigua)",
+        "lat": 17.0000, "lng": -61.7600, "club": "royal-ocean-racing-club",
+        "classes": ["irc", "class40"], "website": "https://caribbean600.rorc.org",
+        "description": "18ª edición. 600 millas alrededor de 11 islas del Caribe, con largada y llegada en Antigua. "
+                       "Abre el nuevo Class40 Owners' Trophy.",
+    },
+    {
+        "name": "Antigua Racing Cup 2027",
+        "type": EventType.INSHORE, "start": date(2027, 3, 17), "end": date(2027, 3, 21),
+        "country": "AG", "region": None, "city": "English Harbour", "venue": "Antigua",
+        "lat": 17.0000, "lng": -61.7600, "organizer": "Antigua Racing Cup",
+        "classes": [], "website": "https://antiguaracingcup.com",
+        "description": "Regata de Antigua para barcos de competición, un mes antes de la Antigua Sailing Week.",
+    },
+    {
+        "name": "Antigua Sailing Week 2027",
+        "type": EventType.INSHORE, "start": date(2027, 4, 21), "end": date(2027, 4, 25),
+        "country": "AG", "region": None, "city": "English Harbour", "venue": "Falmouth y English Harbour",
+        "lat": 17.0050, "lng": -61.7700, "organizer": "Antigua Sailing Week",
+        "classes": [], "website": "https://sailingweek.com",
+        "description": "Una de las regatas más tradicionales del Caribe.",
+    },
+    {
+        "name": "Louis Vuitton Cup 2027",
+        "type": EventType.INSHORE, "start": date(2027, 6, 16), "end": date(2027, 7, 4),
+        "country": "IT", "region": None, "city": "Nápoles", "venue": "Golfo de Nápoles",
+        "lat": 40.8300, "lng": 14.2300, "organizer": "America's Cup Events", "level": "world", "counts": False,
+        "classes": ["ac75"], "website": "https://www.americascup.com",
+        "description": "La serie de desafiantes de la 38ª America's Cup: el ganador enfrenta a Emirates Team New Zealand. "
+                       "Hay una etapa previa el 22 y 23 de mayo (provisoria).",
+    },
+    {
+        "name": "38ª America's Cup · Match",
+        "type": EventType.INSHORE, "start": date(2027, 7, 10), "end": date(2027, 7, 18),
+        "country": "IT", "region": None, "city": "Nápoles", "venue": "Golfo de Nápoles",
+        "lat": 40.8300, "lng": 14.2300, "organizer": "America's Cup Events", "level": "world", "counts": False,
+        "classes": ["ac75"], "website": "https://www.americascup.com",
+        "description": "Primera vez que la America's Cup se disputa en Italia. Defiende Emirates Team New Zealand; "
+                       "las dos primeras regatas son el sábado 10 de julio y el cierre depende de los resultados.",
+    },
+    {
+        "name": "Kieler Woche 2027",
+        "type": EventType.INSHORE, "start": date(2027, 6, 19), "end": date(2027, 6, 27),
+        "country": "DE", "region": None, "city": "Kiel", "venue": "Kiel-Schilksee y fiordo de Kiel",
+        "lat": 54.4300, "lng": 10.1900, "club": "kieler-yacht-club",
+        "classes": [], "website": "https://www.kieler-woche.de",
+        "description": "La semana de vela más grande del mundo, con clases olímpicas, internacionales y oceánicas.",
+    },
+    {
+        "name": "Campeonato Mundial de Optimist 2027",
+        "type": EventType.YOUTH, "start": date(2027, 6, 24), "end": date(2027, 7, 4),
+        "country": "ES", "region": None, "city": "Lanzarote", "venue": "Lanzarote (Islas Canarias)",
+        "lat": 28.9600, "lng": -13.5500, "organizer": "IODA (International Optimist Dinghy Association)", "level": "world",
+        "classes": ["optimist"], "website": "https://www.optiworld.org",
+        "categories": [("Optimist", "optimist")],
+        "description": "Fechas y sede según el listado de campeonatos de la IODA: confirmar con la organización.",
+    },
+    {
+        "name": "Transpac 2027",
+        "type": EventType.OFFSHORE, "start": date(2027, 7, 6), "end": None,
+        "country": "US", "region": None, "city": "Los Ángeles", "venue": "Largada en Point Fermin, llegada en Diamond Head (Honolulu)",
+        "lat": 33.7050, "lng": -118.2930, "organizer": "Transpacific Yacht Club",
+        "classes": [], "website": "https://transpacyc.com",
+        "description": "2.225 millas de Los Ángeles a Honolulu. Tres largadas escalonadas: 6, 8 y 10 de julio.",
+    },
+    {
+        "name": "Admiral's Cup 2027",
+        "type": EventType.OFFSHORE, "start": date(2027, 7, 13), "end": date(2027, 7, 28),
+        "country": "GB", "region": "isle-of-wight-cowes", "city": "Cowes", "venue": "Cowes Yacht Haven y el Solent",
+        "lat": 50.7625, "lng": -1.2972, "club": "royal-ocean-racing-club", "level": "world",
+        "classes": ["irc"], "website": "https://admiralscup.rorc.org",
+        "description": "25ª edición, por equipos de países. Incluye una regata oceánica corta, regatas costeras en el Solent "
+                       "y la Rolex Fastnet Race hasta Cherbourg.",
+    },
+    {
+        "name": "Chicago Yacht Club Race to Mackinac 2027",
+        "type": EventType.OFFSHORE, "start": date(2027, 7, 16), "end": None,
+        "country": "US", "region": None, "city": "Chicago", "venue": "Largada en Chicago, llegada en la isla Mackinac (lago Michigan)",
+        "lat": 41.8810, "lng": -87.6100, "club": "chicago-yacht-club",
+        "classes": [], "website": "https://www.cycracetomackinac.com",
+        "description": "118ª edición, unas 289 millas por el lago Michigan. Largadas el 16 y 17 de julio.",
+    },
+    {
+        "name": "Campeonato Mundial de Vela 2027 · Gdynia",
+        "type": EventType.OLYMPIC, "start": date(2027, 7, 22), "end": date(2027, 8, 1),
+        "country": "PL", "region": None, "city": "Gdynia", "venue": "Bahía de Gdańsk",
+        "lat": 54.5200, "lng": 18.5500, "organizer": "World Sailing", "level": "world",
+        "classes": ["49er", "49erfx", "470", "nacra-17"], "website": "https://www.sailing.org",
+        "categories": [("49er", "49er"), ("49erFX", "49erfx"), ("470 mixto", "470"), ("Nacra 17", "nacra-17")],
+        "description": "Segunda parte del Mundial de clases olímpicas 2027: las clases de dos tripulantes.",
+    },
+    {
+        "name": "Cowes Week 2027",
+        "type": EventType.INSHORE, "start": date(2027, 7, 31), "end": date(2027, 8, 6),
+        "country": "GB", "region": "isle-of-wight-cowes", "city": "Cowes", "venue": "El Solent",
+        "lat": 50.7660, "lng": -1.3000, "organizer": "Cowes Week Ltd",
+        "classes": [], "website": "https://www.cowesweek.co.uk",
+        "description": "Una de las regatas más antiguas del mundo, con cientos de barcos en el Solent.",
+    },
+    {
+        "name": "Les Voiles de Saint-Tropez 2027",
+        "type": EventType.INSHORE, "start": date(2027, 9, 25), "end": date(2027, 10, 3),
+        "country": "FR", "region": "french-riviera-saint-tropez", "city": "Saint-Tropez", "venue": "Golfo de Saint-Tropez",
+        "lat": 43.2720, "lng": 6.6400, "club": "societe-nautique-de-saint-tropez",
+        "classes": [], "website": "https://www.lesvoilesdesaint-tropez.fr",
+        "description": "Clásicos y modernos en el cierre de la temporada del Mediterráneo.",
+    },
+    {
+        "name": "Rolex Middle Sea Race 2027",
+        "type": EventType.OFFSHORE, "start": date(2027, 10, 16), "end": None,
+        "country": "MT", "region": "valletta", "city": "La Valeta", "venue": "Grand Harbour",
+        "lat": 35.8930, "lng": 14.5180, "club": "royal-malta-yacht-club",
+        "classes": ["irc", "orc", "class40"], "website": "https://www.rolexmiddlesearace.com",
+        "description": "48ª edición, 606 millas alrededor de Sicilia. Fecha de largada provisoria: confirmar con el Royal Malta Yacht Club.",
+    },
+]
+
+# Circuito SailGP 2027 (calendario preliminar publicado por SailGP; Perth y la final todavía sin fecha).
+# Son regatas por equipos: no suman para el ranking.
+SAILGP_2027 = [
+    # ciudad, país, región, sede, lat, lng, inicio, fin
+    ("Hong Kong", "HK", None, "Victoria Harbour", 22.2900, 114.1700, date(2027, 1, 23), date(2027, 1, 24)),
+    ("San Francisco", "US", None, "Bahía de San Francisco", 37.8100, -122.4300, date(2027, 4, 3), date(2027, 4, 4)),
+    ("Bermudas", "BM", None, "Great Sound", 32.2900, -64.8200, date(2027, 5, 1), date(2027, 5, 2)),
+    ("Halifax", "CA", None, "Puerto de Halifax", 44.6450, -63.5650, date(2027, 5, 15), date(2027, 5, 16)),
+    ("Nueva York", "US", None, "Puerto de Nueva York", 40.7000, -74.0200, date(2027, 6, 5), date(2027, 6, 6)),
+    ("Portsmouth", "GB", None, "El Solent", 50.7800, -1.1000, date(2027, 7, 24), date(2027, 7, 25)),
+    ("Sassnitz", "DE", None, "Isla de Rügen", 54.5150, 13.6400, date(2027, 8, 14), date(2027, 8, 15)),
+    ("Roma", "IT", None, "Sede a confirmar", 41.7300, 12.2800, date(2027, 9, 11), date(2027, 9, 12)),
+    ("Río de Janeiro", "BR", "rio-de-janeiro", "Bahía de Guanabara", -22.9200, -43.1600, date(2027, 10, 9), date(2027, 10, 10)),
+    ("Dubái", "AE", None, "Dubai Harbour", 25.0950, 55.1400, date(2027, 11, 20), date(2027, 11, 21)),
+]
+EVENTS += [
+    {
+        "name": f"SailGP {city} 2027",
+        "type": EventType.MULTIHULL, "start": start, "end": end,
+        "country": iso, "region": region, "city": city, "venue": venue, "lat": lat, "lng": lng,
+        "organizer": "SailGP", "level": "world", "counts": False,
+        "classes": [], "website": "https://sailgp.com",
+        "description": "Fecha del circuito SailGP 2027 con catamaranes F50 voladores. Calendario preliminar: puede cambiar.",
+    }
+    for city, iso, region, venue, lat, lng, start, end in SAILGP_2027
 ]
 
 
@@ -164,9 +371,16 @@ class Command(BaseCommand):
             country = countries[data["country"]]
             club = Club.objects.filter(slug=data.get("club")).first() if data.get("club") else None
             region = Region.objects.filter(country=country, slug=data["region"]).first() if data["region"] else None
+            # Nivel y «suma para el ranking» solo si el seed los indica: así no se pisan cambios hechos en el panel.
+            extra = {}
+            if "level" in data:
+                extra["ranking_level"] = data["level"]
+            if "counts" in data:
+                extra["counts_for_ranking"] = data["counts"]
             event, was_created = Event.objects.update_or_create(
                 slug=slugify(data["name"]),
                 defaults={
+                    **extra,
                     "name": data["name"],
                     "event_type": data["type"],
                     "start_date": data["start"],
