@@ -11,6 +11,7 @@ class NotificationKind(models.TextChoices):
     NEWS = "news", _("Noticia nueva")
     BERTH = "berth", _("Respuesta a solicitud de amarre")
     QUOTE = "quote", _("Respuesta a pedido de presupuesto")
+    STORE = "store", _("Pedido de la tienda")
 
 
 class Notification(models.Model):

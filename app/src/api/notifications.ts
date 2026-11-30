@@ -1,6 +1,6 @@
 import { api } from '@/api/client';
 
-export type NotificationKind = 'results' | 'gallery' | 'dates' | 'starts' | 'entries' | 'news' | 'berth' | 'quote';
+export type NotificationKind = 'results' | 'gallery' | 'dates' | 'starts' | 'entries' | 'news' | 'berth' | 'quote' | 'store';
 
 export type AppNotification = {
   id: number;
@@ -13,6 +13,8 @@ export type AppNotification = {
   article: string | null;
   created_at: string;
   read: boolean;
+  /** Pantalla que se abre al tocarlo (por ejemplo, el pedido de la tienda). */
+  link: string;
 };
 
 type Page<T> = { count: number; next: string | null; results: T[] };

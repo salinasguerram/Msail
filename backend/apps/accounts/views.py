@@ -238,6 +238,17 @@ class DeleteAccountView(APIView):
         elif (request.data.get("email") or "").strip().lower() != user.email:
             return Response({"email": [_("Escribí tu email tal cual para confirmar.")]}, status=status.HTTP_400_BAD_REQUEST)
 
+        from apps.store.models import Order, OrderStatus
+
+        open_sales = Order.objects.filter(
+            seller__user=user, status__in=[OrderStatus.PAID, OrderStatus.SHIPPED, OrderStatus.DELIVERED], released_at__isnull=True
+        )
+        if open_sales.exists():
+            return Response(
+                {"detail": _("Tenés ventas de tu tienda en curso: terminalas (o escribinos) antes de eliminar la cuenta.")},
+                status=status.HTTP_409_CONFLICT,
+            )
+
         from apps.premium.stripe import StripeError, cancel_subscriptions
 
         try:

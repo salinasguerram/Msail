@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -21,6 +21,7 @@ const ICONS: Record<NotificationKind, ComponentProps<typeof Ionicons>['name']> =
   news: 'newspaper-outline',
   berth: 'boat-outline',
   quote: 'document-text-outline',
+  store: 'bag-handle-outline',
 };
 
 export default withAuth(NotificationsScreen);
@@ -65,6 +66,7 @@ function NotificationsScreen() {
     }
     if (item.kind === 'berth') router.push('/marinas/requests');
     else if (item.kind === 'quote') router.push('/professionals/quotes');
+    else if (item.kind === 'store') router.push(item.link as Href);
     else if (item.article) router.push({ pathname: '/news/[slug]', params: { slug: item.article } });
     else if (item.event) router.push({ pathname: '/events/[slug]', params: { slug: item.event } });
   }

@@ -26,3 +26,13 @@ def event_reminders(request):
     out = StringIO()
     call_command("send_event_reminders", stdout=out)
     return JsonResponse({"ok": True, "result": out.getvalue().strip()})
+
+
+@require_GET
+def store_payouts(request):
+    """Tienda: cierra los pedidos enviados hace días sin reclamos (y le paga al vendedor). Una vez por día."""
+    if not _authorized(request):
+        return HttpResponse(status=401)
+    from apps.store.services import release_due
+
+    return JsonResponse({"ok": True, "result": release_due()})

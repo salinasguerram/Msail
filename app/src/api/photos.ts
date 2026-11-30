@@ -23,7 +23,7 @@ export async function pickImage({ square = false } = {}): Promise<PickedImage | 
   return result.canceled ? null : (result.assets[0] ?? null);
 }
 
-async function toFormData(asset: PickedImage, extra: Record<string, string> = {}) {
+export async function toFormData(asset: PickedImage, extra: Record<string, string> = {}) {
   const form = new FormData();
   const name = asset.fileName ?? `foto-${Date.now()}.jpg`;
   if (Platform.OS === 'web') {

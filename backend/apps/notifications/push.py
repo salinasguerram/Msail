@@ -31,6 +31,12 @@ def link_for(notification):
         return "/marinas/requests"
     if notification.kind == NotificationKind.QUOTE:
         return "/professionals/quotes"
+    if notification.kind == NotificationKind.STORE:
+        if notification.key.startswith("seller:"):
+            return "/store/seller"
+        # Clave "store:<pedido>:<qué pasó>"
+        order_id = notification.key.split(":")[1] if notification.key.count(":") >= 2 else ""
+        return f"/store/orders/{order_id}" if order_id.isdigit() else "/store/orders"
     return "/notifications"
 
 

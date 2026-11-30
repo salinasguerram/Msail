@@ -41,9 +41,13 @@ def enabled():
     return bool(settings.STRIPE_SECRET_KEY)
 
 
-def _call(method, path, data=None):
+def _call(method, path, data=None, idempotency_key=None):
+    """Llama a la API de Stripe. Con `idempotency_key`, si el pedido se repite Stripe no lo hace dos veces."""
+    headers = {"Idempotency-Key": idempotency_key} if idempotency_key else None
     try:
-        response = requests.request(method, f"{API}{path}", data=data, auth=(settings.STRIPE_SECRET_KEY, ""), timeout=15)
+        response = requests.request(
+            method, f"{API}{path}", data=data, headers=headers, auth=(settings.STRIPE_SECRET_KEY, ""), timeout=15
+        )
     except requests.RequestException as exc:
         raise StripeError(str(exc)) from exc
     body = response.json() if response.content else {}

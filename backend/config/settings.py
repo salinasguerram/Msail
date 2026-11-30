@@ -88,6 +88,7 @@ INSTALLED_APPS = [
     "apps.legal",
     "apps.moderation",
     "apps.ranking",
+    "apps.store",
 ]
 
 MIDDLEWARE = [
@@ -282,12 +283,19 @@ LEGAL_CONTACT_EMAIL = env("LEGAL_CONTACT_EMAIL", "contacto@msailleague.com")
 
 STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY")
 STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET")
+# Tienda (apps/store): Stripe Connect con la misma cuenta de Stripe que Premium.
+STRIPE_PLATFORM_COUNTRY = env("STRIPE_PLATFORM_COUNTRY", "US")  # país de la cuenta de Stripe de MSAIL (EXISSAILING LLC)
+STORE_CURRENCY = env("STORE_CURRENCY", "USD")  # los precios de la tienda, en la moneda de la cuenta de Stripe
+STORE_COMMISSION_PERCENT = float(env("STORE_COMMISSION_PERCENT", "10"))  # comisión general (cada vendedor puede tener otra)
+STORE_RELEASE_DAYS = int(env("STORE_RELEASE_DAYS", "14"))  # días después del envío para pagarle al vendedor sin reclamos
 # Email del equipo que recibe el aviso de cada solicitud de amarre nueva (vacío: solo se ve en el panel).
 MARINA_REQUESTS_EMAIL = env("MARINA_REQUESTS_EMAIL")
 # Aviso al equipo de cada reporte de contenido (vacío: usa el de amarres; si tampoco hay, solo se ven en el panel).
 MODERATION_EMAIL = env("MODERATION_EMAIL", MARINA_REQUESTS_EMAIL)
 # Email del equipo que recibe una copia de cada pedido de presupuesto (si no se define, usa el de amarres).
 QUOTE_REQUESTS_EMAIL = env("QUOTE_REQUESTS_EMAIL") or MARINA_REQUESTS_EMAIL
+# Tiendas nuevas para aprobar y reclamos de pedidos (si no se define, usa el de reportes).
+STORE_ORDERS_EMAIL = env("STORE_ORDERS_EMAIL") or MODERATION_EMAIL
 
 
 def _static(path):
@@ -415,6 +423,20 @@ UNFOLD = {
                 "items": [
                     _admin_link("Suscripciones", "workspace_premium", "admin:premium_subscription_changelist"),
                     _admin_link("Planes", "sell", "admin:premium_plan_changelist"),
+                ],
+            },
+            {
+                "title": "Tienda",
+                "items": [
+                    {
+                        **_admin_link("Vendedores", "storefront", "admin:store_seller_changelist"),
+                        "badge": "apps.store.admin.pending_sellers_badge",
+                    },
+                    _admin_link("Productos", "inventory_2", "admin:store_product_changelist"),
+                    {
+                        **_admin_link("Pedidos", "local_shipping", "admin:store_order_changelist"),
+                        "badge": "apps.store.admin.open_claims_badge",
+                    },
                 ],
             },
             {

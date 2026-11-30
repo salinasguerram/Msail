@@ -14,6 +14,7 @@ from apps.marinas.models import BerthRequest, RequestStatus
 from apps.news.models import Article
 from apps.profiles.models import RaceResult, SailorProfile
 from apps.sailing.models import BoatClass, Club
+from apps.store.models import Order, OrderStatus, Seller, SellerStatus
 
 SIGNUP_DAYS = 14
 
@@ -67,6 +68,24 @@ def premium_stats(now=None):
     }
 
 
+def store_stats(now=None):
+    """Tienda: lo vendido en 30 días (sin reembolsos), la comisión de MSAIL y lo que hay que atender."""
+    now = now or timezone.now()
+    sold = Order.objects.filter(paid_at__gte=now - timedelta(days=30)).exclude(status=OrderStatus.REFUNDED)
+    totals = {}
+    for currency, total, commission in sold.values_list("currency", "total", "commission"):
+        t = totals.setdefault(currency, [0, 0])
+        t[0] += total
+        t[1] += commission
+    return {
+        "sales": " + ".join(format_money(t[0], c) for c, t in sorted(totals.items())) or "0",
+        "commission": " + ".join(format_money(t[1], c) for c, t in sorted(totals.items())) or "0",
+        "orders": sold.count(),
+        "to_ship": Order.objects.filter(status=OrderStatus.PAID).count(),
+        "pending_sellers": Seller.objects.filter(status=SellerStatus.PENDING).count(),
+    }
+
+
 def build_dashboard():
     User = get_user_model()
     users = User.objects.filter(is_active=True)
@@ -74,6 +93,7 @@ def build_dashboard():
     verified = users.filter(email_verified=True).count()
     week_ago = timezone.now() - timedelta(days=7)
     premium = premium_stats()
+    store = store_stats()
 
     return {
         "cards": [
@@ -82,6 +102,16 @@ def build_dashboard():
                 "label": "Ingresos por mes",
                 "value": premium["revenue"],
                 "hint": f"de las membresías pagas · {premium['past_due']} con el pago pendiente",
+            },
+            {
+                "label": "Ventas de la tienda",
+                "value": store["sales"],
+                "hint": f"30 días · {store['orders']} pedidos · comisión {store['commission']}",
+            },
+            {
+                "label": "Tienda por atender",
+                "value": store["to_ship"],
+                "hint": f"pedidos sin enviar · {store['pending_sellers']} tiendas por aprobar",
             },
             {"label": "Usuarios activos", "value": total_users, "hint": f"+{users.filter(date_joined__gte=week_ago).count()} en 7 días"},
             {"label": "Emails verificados", "value": f"{percent(verified, total_users)}%", "hint": f"{verified} de {total_users}"},

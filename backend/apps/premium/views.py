@@ -9,6 +9,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.store.services import handle_event as store_events
+
 from . import stripe
 from .models import Plan, Subscription, active_subscription
 from .serializers import PlanSerializer, SubscriptionSerializer
@@ -103,6 +105,7 @@ class StripeWebhookView(APIView):
         try:
             with transaction.atomic():
                 stripe.handle_event(event)
+                store_events(event)  # pagos y vendedores de la Tienda (mismo webhook)
         except stripe.StripeError:
             logger.exception("Falló un aviso de Stripe")
             return Response(status=status.HTTP_502_BAD_GATEWAY)  # Stripe lo reintenta
