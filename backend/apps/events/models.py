@@ -40,6 +40,15 @@ class Division(models.TextChoices):
     MASTER = "master", _("Master")
 
 
+YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}
+
+
+def is_youtube_url(url):
+    from urllib.parse import urlparse
+
+    return (urlparse(url).hostname or "").lower() in YOUTUBE_HOSTS
+
+
 class EventStatus(models.TextChoices):
     UPCOMING = "upcoming", _("Próxima")
     LIVE = "live", _("En curso")
@@ -97,6 +106,12 @@ class Event(Located):
     entry_url = models.URLField(_("link de inscripción"), blank=True)
     entry_deadline = models.DateField(
         _("inscripción hasta"), null=True, blank=True, help_text=_("Último día para inscribirse. Vacío: hasta el inicio.")
+    )
+    live_stream_url = models.URLField(
+        _("transmisión en vivo (YouTube)"),
+        blank=True,
+        help_text=_("Link de la transmisión en YouTube. Mientras esté cargado, en Eventos aparece el botón «En vivo» "
+                    "para verla: borralo cuando termine la transmisión."),
     )
     results_url = models.URLField(
         _("resultados oficiales"), blank=True, help_text=_("Link a la clasificación completa en el sitio del organizador.")
@@ -156,6 +171,11 @@ class Event(Located):
         return today <= limit
 
     @property
+    def live_stream(self):
+        """Link de la transmisión: el botón «En vivo» se muestra mientras el equipo lo tenga cargado en el panel."""
+        return self.live_stream_url or None
+
+    @property
     def organizer(self):
         return self.organizer_club.name if self.organizer_club_id else self.organizer_name
 
@@ -194,6 +214,8 @@ class Event(Located):
 
             process_image(self.cover)  # valida que sea una imagen real
             self.cover.seek(0)
+        if self.live_stream_url and not is_youtube_url(self.live_stream_url):
+            raise ValidationError({"live_stream_url": _("Pegá un link de YouTube (youtube.com o youtu.be).")})
         if self.end_date and self.start_date and self.end_date < self.start_date:
             raise ValidationError({"end_date": _("La fecha de fin no puede ser anterior al inicio.")})
         if self.region_id and self.country_id and self.region.country_id != self.country_id:

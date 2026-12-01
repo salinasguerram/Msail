@@ -88,6 +88,25 @@ class CalendarFilterTests(CalendarTestCase):
         self.assertEqual(row["boat_classes"], ["j70"])
 
 
+class LiveStreamTests(CalendarTestCase):
+    def test_button_only_when_link_is_loaded(self):
+        url = "https://www.youtube.com/live/abcdefghijk"
+        Event.objects.filter(pk__in=[self.live.pk, self.soon.pk]).update(live_stream_url=url)
+        rows = {e["name"]: e["live_stream"] for e in self.client.get("/api/events/").data["results"]}
+        self.assertEqual(rows["En curso"], url)
+        self.assertEqual(rows["Pronto"], url)  # lo decide el panel, no las fechas
+        self.assertIsNone(rows["Lejana"])
+        self.assertEqual(self.client.get(f"/api/events/{self.live.slug}/").data["live_stream"], url)
+
+    def test_only_youtube_links(self):
+        self.live.live_stream_url = "https://vimeo.com/123"
+        with self.assertRaises(ValidationError):
+            self.live.clean()
+        for ok in ["https://youtu.be/abcdefghijk", "https://www.youtube.com/@SailGP/live", "https://m.youtube.com/watch?v=abcdefghijk"]:
+            self.live.live_stream_url = ok
+            self.live.clean()
+
+
 class EventModelTests(TestCase):
     @classmethod
     def setUpTestData(cls):

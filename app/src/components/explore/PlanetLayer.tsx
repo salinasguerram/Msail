@@ -14,7 +14,8 @@ import { LayerChips, usePlanet, WindButton, WindControls, ZonePanel, type Planet
 import { NotificationBell } from '@/components/NotificationBell';
 import { NewsCard, TodayFeed, useTodayFeed, type FeedItem } from '@/components/TodayFeed';
 import { WeatherCard, WeatherChip } from '@/components/WeatherChip';
-import { onHomeReset, useWideWeb, TOP_BAR_HEIGHT } from '@/components/TopBar';
+import { onHomeReset } from '@/components/HomeLogo';
+import { useWideWeb, TOP_BAR_HEIGHT } from '@/components/TopBar';
 import { colors, fonts, radius, spacing, typography } from '@/theme';
 
 // Web ancha: título a la izquierda, planeta en el medio y tarjetas a la derecha (la navegación va en la barra de arriba).

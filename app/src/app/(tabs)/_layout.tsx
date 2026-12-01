@@ -5,8 +5,8 @@ import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, View, type ColorValue } from 'react-native';
 
-import { Brand } from '@/components/Brand';
 import { setNavBarHeight } from '@/components/explore/navBar';
+import { HomeLogo } from '@/components/HomeLogo';
 import { NotificationBell } from '@/components/NotificationBell';
 import { OnlyWhenFocused } from '@/components/OnlyWhenFocused';
 import { TopBar, useWideWeb } from '@/components/TopBar';
@@ -64,8 +64,8 @@ export default function TabsLayout() {
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.text,
         headerShadowVisible: false,
-        // En el encabezado va la marca; la sección en la que estás se ve resaltada en la barra de abajo.
-        headerTitle: () => <Brand size={16} />,
+        // En el encabezado va la marca (lleva a la home); la sección en la que estás se ve resaltada en la barra de abajo.
+        headerTitle: () => <HomeLogo size={16} />,
         headerTitleAlign: 'center',
         tabBarStyle: {
           backgroundColor: colors.surface,

@@ -687,6 +687,7 @@ const en: Translations = {
     live: 'Live',
     past: 'Past',
     liveBadge: 'LIVE',
+    watchLive: 'Watch {{name}} live on YouTube',
     allTypes: 'All',
     country: 'Country',
     boatClass: 'Class',

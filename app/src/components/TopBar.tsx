@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthContext';
-import { Brand } from '@/components/Brand';
 import { setNavBarHeight } from '@/components/explore/navBar';
+import { HomeLogo } from '@/components/HomeLogo';
 import { NotificationBell } from '@/components/NotificationBell';
 import { colors, fonts, radius, spacing } from '@/theme';
 
@@ -19,14 +19,6 @@ export function useWideWeb() {
   return Platform.OS === 'web' && width >= WIDE_WEB_MIN;
 }
 
-/** Quienes escuchan el logo: la home vuelve a su estado inicial (planeta, tarjetas y botón Explorar). */
-const homeResetListeners = new Set<() => void>();
-export function onHomeReset(listener: () => void) {
-  homeResetListeners.add(listener);
-  return () => {
-    homeResetListeners.delete(listener);
-  };
-}
 
 /** Secciones de la barra, en orden. `name` es la ruta dentro de (tabs). */
 // `also`: otras rutas que cuentan como esa sección (ej. Profesionales es parte de Servicios y amarres).
@@ -60,16 +52,7 @@ export function TopBar({ state, navigateToTab }: Props) {
 
   return (
     <View style={[styles.bar, !roomy && { paddingHorizontal: spacing.lg }]} accessibilityRole="navigation" onLayout={(e) => setNavBarHeight(e.nativeEvent.layout.height)}>
-      <Pressable
-        accessibilityRole="link"
-        accessibilityLabel={t('nav.home')}
-        onPress={() => {
-          go('index');
-          homeResetListeners.forEach((listener) => listener());
-        }}
-      >
-        <Brand size={roomy ? 22 : 19} />
-      </Pressable>
+      <HomeLogo size={roomy ? 22 : 19} />
       <View style={[styles.divider, !roomy && { marginHorizontal: spacing.md }]} />
 
       <View style={[styles.items, { gap: roomy ? spacing.xs : 0 }]}>

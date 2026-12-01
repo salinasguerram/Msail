@@ -18,6 +18,8 @@ class EventListSerializer(serializers.ModelSerializer):
     organizer_club = serializers.IntegerField(source="organizer_club_id", read_only=True)
     boat_classes = serializers.SlugRelatedField(slug_field="slug", many=True, read_only=True)
     status = serializers.CharField(read_only=True)
+    # Transmisión en YouTube: mientras el equipo la tenga cargada en el panel.
+    live_stream = serializers.URLField(read_only=True)
     # Foto de la tarjeta: la portada cargada o, si no hay, la primera foto de la galería.
     cover = serializers.SerializerMethodField()
 
@@ -30,6 +32,7 @@ class EventListSerializer(serializers.ModelSerializer):
             "name",
             "event_type",
             "status",
+            "live_stream",
             "start_date",
             "end_date",
             "country",

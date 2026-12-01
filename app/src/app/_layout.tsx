@@ -10,6 +10,7 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { DialogsProvider } from '@/components/Dialogs';
+import { HomeLogo } from '@/components/HomeLogo';
 import { PlanetLayer } from '@/components/explore/PlanetLayer';
 import { NotificationBell } from '@/components/NotificationBell';
 import { OnlyWhenFocused } from '@/components/OnlyWhenFocused';
@@ -43,8 +44,13 @@ function RootStack() {
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.text,
         headerShadowVisible: false,
-        // Campanita de avisos arriba a la derecha en todas las pantallas (como en las redes sociales).
-        headerRight: () => <NotificationBell />,
+        // Arriba a la derecha en todas las pantallas: las velas de MSAIL (vuelven a la home) y la campanita de avisos.
+        headerRight: () => (
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <HomeLogo compact size={22} />
+            <NotificationBell />
+          </View>
+        ),
         contentStyle: { backgroundColor: 'transparent' },
       }}
     >

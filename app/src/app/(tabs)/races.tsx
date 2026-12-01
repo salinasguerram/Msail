@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { getCountries, searchClubs, type Club, type Country } from '@/api/catalogs';
 import { EVENT_TYPES, getEvents, type EventFilters, type EventSummary, type EventType, type EventWhen } from '@/api/events';
@@ -481,6 +481,23 @@ function MapButton({
   );
 }
 
+/** «EN VIVO» con el logo de YouTube: abre la transmisión cargada en el panel, sin entrar al evento. */
+function LiveStreamButton({ event }: { event: EventSummary }) {
+  const { t } = useTranslation();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={t('calendar.watchLive', { name: event.name })}
+      hitSlop={6}
+      onPress={() => Linking.openURL(event.live_stream!)}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.liveStream, (pressed || hovered) && { opacity: 0.85 }]}
+    >
+      <Ionicons name="logo-youtube" size={14} color="#fff" />
+      <Text style={styles.liveStreamText}>{t('calendar.liveBadge')}</Text>
+    </Pressable>
+  );
+}
+
 /** Tarjeta grande con la foto del evento, el nombre, el lugar y "Ver evento". */
 function HeroEvent({ event }: { event: EventSummary }) {
   const { t } = useTranslation();
@@ -501,7 +518,11 @@ function HeroEvent({ event }: { event: EventSummary }) {
       )}
       <View style={styles.heroShade} />
       <View style={styles.heroBody}>
-        {event.status === 'live' ? (
+        {event.live_stream ? (
+          <View style={{ alignSelf: 'flex-start' }}>
+            <LiveStreamButton event={event} />
+          </View>
+        ) : event.status === 'live' ? (
           <View style={[styles.liveBadge, { alignSelf: 'flex-start' }]}>
             <Text style={styles.liveText}>{t('calendar.liveBadge')}</Text>
           </View>
@@ -549,23 +570,27 @@ function EventRow({ event, classLabel }: { event: EventSummary; classLabel: (slu
       onPress={() => router.push({ pathname: '/events/[slug]', params: { slug: event.slug } })}
       style={({ pressed }) => [styles.row, live && { borderColor: colors.live }, pressed && { opacity: 0.75 }]}
     >
-      {event.cover ? (
-        <View style={styles.thumbWrap}>
-          <Image source={{ uri: event.cover }} style={styles.thumb} resizeMode="cover" />
-          <Text style={styles.thumbDate} numberOfLines={1}>
-            {days} {month}
-          </Text>
-        </View>
-      ) : (
-        <View style={[styles.date, live && { borderColor: colors.live }]}>
-          <Text style={styles.dateDays} numberOfLines={1} adjustsFontSizeToFit>
-            {days}
-          </Text>
-          <Text style={styles.dateMonth} numberOfLines={1} adjustsFontSizeToFit>
-            {month}
-          </Text>
-        </View>
-      )}
+      <View style={styles.dateColumn}>
+        {event.cover ? (
+          <View style={styles.thumbWrap}>
+            <Image source={{ uri: event.cover }} style={styles.thumb} resizeMode="cover" />
+            <Text style={styles.thumbDate} numberOfLines={1}>
+              {days} {month}
+            </Text>
+          </View>
+        ) : (
+          <View style={[styles.date, live && { borderColor: colors.live }]}>
+            <Text style={styles.dateDays} numberOfLines={1} adjustsFontSizeToFit>
+              {days}
+            </Text>
+            <Text style={styles.dateMonth} numberOfLines={1} adjustsFontSizeToFit>
+              {month}
+            </Text>
+          </View>
+        )}
+        {/* Transmisión en YouTube cargada en el panel: se abre sin entrar al evento. */}
+        {event.live_stream ? <LiveStreamButton event={event} /> : null}
+      </View>
       <View style={{ flex: 1, gap: 4 }}>
         <View style={styles.titleRow}>
           <Text style={[typography.body, styles.title]} numberOfLines={2}>
@@ -690,6 +715,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#2fd4e0',
   },
   heroButtonText: { color: colors.background, fontFamily: fonts.heading, fontSize: 14 },
+  dateColumn: { alignItems: 'center', gap: spacing.xs, alignSelf: 'flex-start' },
+  liveStream: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: radius.sm,
+    backgroundColor: colors.live,
+  },
+  liveStreamText: { color: '#fff', fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   thumbWrap: { width: 72, gap: 4, alignItems: 'center' },
   thumb: { width: 72, height: 56, borderRadius: radius.sm },
   thumbDate: { color: colors.textMuted, fontSize: 10, fontWeight: '700' },

@@ -27,6 +27,8 @@ export type EventSummary = {
   boat_classes: string[];
   /** Foto de la tarjeta (portada o primera de la galería). */
   cover: string | null;
+  /** Transmisión en YouTube: viene mientras el equipo la tenga cargada en el panel. */
+  live_stream: string | null;
   latitude: string | null;
   longitude: string | null;
   /** Regata inventada para mostrar el ranking (no sale en el calendario). */

@@ -685,6 +685,7 @@ const es = {
     live: 'En curso',
     past: 'Pasadas',
     liveBadge: 'EN VIVO',
+    watchLive: 'Ver {{name}} en vivo en YouTube',
     allTypes: 'Todas',
     country: 'País',
     boatClass: 'Clase',
