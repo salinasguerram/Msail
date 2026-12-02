@@ -81,13 +81,28 @@ async function rawRequest(path: string, { method = 'GET', body, auth = true }: O
   }
 }
 
+/**
+ * Si otra pestaña ya renovó la sesión, toma esos tokens en lugar de renovar de nuevo.
+ * Cada renovación invalida el token anterior: si dos pestañas renovaran con el mismo, la segunda cerraría la sesión.
+ */
+async function adoptStoredTokens(): Promise<boolean> {
+  const stored = await loadTokens();
+  if (stored && tokens && stored.refresh !== tokens.refresh) {
+    tokens = stored;
+    return true;
+  }
+  return false;
+}
+
 /** Renueva el access token. Si varias llamadas fallan a la vez, comparten una sola renovación. */
 function refreshTokens(): Promise<boolean> {
   if (!refreshing) {
     refreshing = (async () => {
       if (!tokens) return false;
+      if (await adoptStoredTokens()) return true;
       const response = await rawRequest('/auth/refresh/', { method: 'POST', body: { refresh: tokens.refresh }, auth: false });
-      if (!response.ok) return false;
+      // Puede que otra pestaña haya renovado justo al mismo tiempo: se prueba con lo que dejó guardado.
+      if (!response.ok) return adoptStoredTokens();
       await setSession((await response.json()) as Tokens);
       return true;
     })().finally(() => {

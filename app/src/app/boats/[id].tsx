@@ -9,12 +9,12 @@ import { deleteBoatPhoto, pickImage, setBoatCover, uploadBoatPhoto, type Photo }
 import { className, useBoatClasses } from '@/api/useBoatClasses';
 import { errorMessage } from '@/auth/errors';
 import { Avatar } from '@/components/Avatar';
-import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { CoverPicker } from '@/components/CoverPicker';
 import { CrewSearch } from '@/components/CrewSearch';
 import { useDialogs } from '@/components/Dialogs';
 import { PhotoGallery } from '@/components/PhotoGallery';
+import { RetryButton } from '@/components/RetryButton';
 import { Screen } from '@/components/Screen';
 import { colors, radius, spacing, typography } from '@/theme';
 
@@ -88,7 +88,7 @@ export default function BoatDetailScreen() {
         {error ? (
           <Card style={{ alignItems: 'center' }}>
             <Text style={{ color: colors.danger }}>{errorMessage(error, t)}</Text>
-            <Button title={t('profile.retry')} variant="ghost" onPress={load} />
+            <RetryButton error={error} onRetry={load} />
           </Card>
         ) : (
           <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} />

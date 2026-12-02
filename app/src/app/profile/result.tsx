@@ -26,8 +26,8 @@ import { SelectField, type SelectOption } from '@/components/SelectField';
 import { TextField } from '@/components/TextField';
 import { colors, spacing } from '@/theme';
 import { goBack } from '@/utils/navigation';
+import { fromIsoDate, isDate, toIsoDate, typeDate } from '@/utils/dateInput';
 
-const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 const todayIso = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -97,7 +97,7 @@ function ResultScreen() {
     // Se completan nombre, fecha (último día, sin pasar de hoy) y lugar; se pueden corregir.
     const lastDay = picked.end_date ?? picked.start_date;
     setEvent(picked.name);
-    setDate(lastDay < todayIso() ? lastDay : todayIso());
+    setDate(fromIsoDate(lastDay < todayIso() ? lastDay : todayIso()));
     setLocation([picked.city, picked.country_name].filter(Boolean).join(', '));
     if (!boatClass && picked.boat_classes.length === 1) setBoatClass(picked.boat_classes[0]);
   }
@@ -109,7 +109,7 @@ function ResultScreen() {
         setEvent(r.event_name);
         setCalendarEvent(r.event);
         if (r.event) setPickedOption({ value: r.event, label: r.event_name });
-        setDate(r.date);
+        setDate(fromIsoDate(r.date));
         setLocation(r.location);
         setBoatClass(r.boat_class);
         setBoat(r.boat);
@@ -139,7 +139,7 @@ function ResultScreen() {
     const data = {
       event: calendarEvent,
       event_name: event.trim(),
-      date,
+      date: toIsoDate(date)!,
       location: location.trim(),
       boat_class: boatClass,
       boat,
@@ -217,7 +217,7 @@ function ResultScreen() {
           <TextField
             label={t('result.date')}
             value={date}
-            onChangeText={(v) => setDate(v.replace(/[^\d-]/g, '').slice(0, 10))}
+            onChangeText={(v) => setDate(typeDate(v))}
             placeholder={t('result.datePlaceholder')}
             keyboardType="numbers-and-punctuation"
             error={errors.date}

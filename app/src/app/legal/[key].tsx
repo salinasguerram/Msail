@@ -5,8 +5,8 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { errorMessage } from '@/auth/errors';
-import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { RetryButton } from '@/components/RetryButton';
 import { Screen } from '@/components/Screen';
 import { colors, fonts, spacing, typography } from '@/theme';
 
@@ -39,10 +39,9 @@ export default function LegalScreen() {
         {error ? (
           <Card style={{ alignItems: 'center' }}>
             <Text style={[typography.body, { textAlign: 'center' }]}>{errorMessage(error, t)}</Text>
-            <Button
-              title={t('profile.retry')}
-              variant="ghost"
-              onPress={() => {
+            <RetryButton
+              error={error}
+              onRetry={() => {
                 setError(null);
                 fetchPage();
               }}

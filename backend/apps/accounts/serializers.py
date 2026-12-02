@@ -49,6 +49,15 @@ class UserSerializer(serializers.ModelSerializer):
         # is_staff: la app muestra el acceso al panel de administración (solo lectura, se da desde el panel).
         read_only_fields = ["id", "email", "email_verified", "date_joined", "is_staff"]
 
+    def validate_first_name(self, value):
+        # El nombre aparece en el perfil, la tripulación y los resultados: no puede quedar vacío.
+        if not value.strip():
+            raise serializers.ValidationError(_("Completá este campo."))
+        return value.strip()
+
+    def validate_last_name(self, value):
+        return value.strip()
+
     def get_has_password(self, user):
         return user.has_usable_password()
 

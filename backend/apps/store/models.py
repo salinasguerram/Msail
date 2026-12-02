@@ -64,6 +64,10 @@ class Seller(models.Model):
         verbose_name = _("vendedor")
         verbose_name_plural = _("vendedores")
         ordering = ["name"]
+        # Reglas que también controla la base: ningún camino (panel, scripts, errores) puede guardar datos imposibles.
+        constraints = [
+            models.CheckConstraint(condition=models.Q(commission_percent__isnull=True) | models.Q(commission_percent__gte=0, commission_percent__lte=100), name="seller_commission_0_100"),
+        ]
 
     def __str__(self):
         return self.name
@@ -134,6 +138,10 @@ class Product(models.Model):
         verbose_name = _("producto")
         verbose_name_plural = _("productos")
         ordering = ["-created_at"]
+        # Reglas que también controla la base: ningún camino (panel, scripts, errores) puede guardar datos imposibles.
+        constraints = [
+            models.CheckConstraint(condition=models.Q(price__gt=0), name="product_price_positive"),
+        ]
 
     def __str__(self):
         return self.title
@@ -187,6 +195,10 @@ class ShippingOption(models.Model):
         verbose_name = _("forma de entrega")
         verbose_name_plural = _("formas de entrega")
         ordering = ["kind", "price", "id"]
+        # Reglas que también controla la base: ningún camino (panel, scripts, errores) puede guardar datos imposibles.
+        constraints = [
+            models.CheckConstraint(condition=models.Q(price__gte=0), name="shipping_price_not_negative"),
+        ]
 
     def __str__(self):
         return self.name
@@ -247,6 +259,13 @@ class Order(models.Model):
         verbose_name = _("pedido")
         verbose_name_plural = _("pedidos")
         ordering = ["-created_at"]
+        # Reglas que también controla la base: ningún camino (panel, scripts, errores) puede guardar datos imposibles.
+        constraints = [
+            models.CheckConstraint(condition=models.Q(subtotal__gte=0, shipping_cost__gte=0, commission__gte=0), name="order_amounts_not_negative"),
+            models.CheckConstraint(condition=models.Q(total=models.F("subtotal") + models.F("shipping_cost")), name="order_total_is_subtotal_plus_shipping"),
+            models.CheckConstraint(condition=models.Q(commission__lte=models.F("total")), name="order_commission_within_total"),
+        ]
+        indexes = [models.Index(fields=["status", "shipped_at"], name="order_status_shipped_idx")]
 
     def __str__(self):
         return self.number
@@ -275,6 +294,10 @@ class OrderItem(models.Model):
     class Meta:
         verbose_name = _("producto del pedido")
         verbose_name_plural = _("productos del pedido")
+        # Reglas que también controla la base: ningún camino (panel, scripts, errores) puede guardar datos imposibles.
+        constraints = [
+            models.CheckConstraint(condition=models.Q(quantity__gte=1, unit_price__gte=0), name="order_item_quantity_and_price"),
+        ]
 
     def __str__(self):
         return f"{self.quantity} × {self.title}"

@@ -10,6 +10,7 @@ import { errorMessage } from '@/auth/errors';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { RetryButton } from '@/components/RetryButton';
 import { Screen } from '@/components/Screen';
 import { colors, radius, spacing, typography } from '@/theme';
 
@@ -34,7 +35,7 @@ export default function ResultDetailScreen() {
         {error ? (
           <Card style={{ alignItems: 'center' }}>
             <Text style={{ color: colors.danger }}>{errorMessage(error, t)}</Text>
-            <Button title={t('profile.retry')} variant="ghost" onPress={load} />
+            <RetryButton error={error} onRetry={load} />
           </Card>
         ) : (
           <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} />

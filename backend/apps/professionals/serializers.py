@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from apps.boats.models import Boat
@@ -152,12 +153,12 @@ class QuoteRequestCreateSerializer(serializers.ModelSerializer):
 
     def validate_boat(self, boat):
         if boat and boat.owner_id != self.context["request"].user.id:
-            raise serializers.ValidationError("Elegí uno de tus barcos.")
+            raise serializers.ValidationError(_("Elegí uno de tus barcos."))
         return boat
 
     def validate_details(self, value):
         if len(value.strip()) < 10:
-            raise serializers.ValidationError("Contá un poco más qué necesitás (mínimo 10 caracteres).")
+            raise serializers.ValidationError(_("Contá un poco más qué necesitás (mínimo 10 caracteres)."))
         return value.strip()
 
     def validate(self, attrs):

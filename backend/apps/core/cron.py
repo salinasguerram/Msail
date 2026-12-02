@@ -20,12 +20,15 @@ def _authorized(request):
 
 @require_GET
 def event_reminders(request):
-    """Recordatorios de regatas (empieza mañana, cierran inscripciones, noticias programadas). Una vez por día."""
+    """Recordatorios de regatas (empieza mañana, cierran inscripciones, noticias programadas) y limpieza. Una vez por día."""
     if not _authorized(request):
         return HttpResponse(status=401)
     out = StringIO()
     call_command("send_event_reminders", stdout=out)
-    return JsonResponse({"ok": True, "result": out.getvalue().strip()})
+    # De paso, la limpieza diaria de tokens, sesiones y códigos vencidos.
+    cleanup = StringIO()
+    call_command("cleanup_expired", stdout=cleanup)
+    return JsonResponse({"ok": True, "result": out.getvalue().strip(), "cleanup": cleanup.getvalue().strip()})
 
 
 @require_GET

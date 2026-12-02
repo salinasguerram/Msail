@@ -4,11 +4,13 @@ from django.db.models import Prefetch, Q
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from rest_framework import generics, permissions, serializers
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.params import is_id
 from apps.core.text import normalize
 
 from .models import Event, EventFollow, EventMedia, EventResult, EventType
@@ -23,7 +25,7 @@ def parse_date(value, name):
     try:
         return date.fromisoformat(value)
     except ValueError as exc:
-        raise serializers.ValidationError({name: ["Usá el formato AAAA-MM-DD."]}) from exc
+        raise serializers.ValidationError({name: [_("Usá el formato AAAA-MM-DD.")]}) from exc
 
 
 class EventListView(generics.ListAPIView):
@@ -65,9 +67,9 @@ class EventListView(generics.ListAPIView):
         if country := params.get("country", "").strip().upper():
             queryset = queryset.filter(country__iso_code=country)
         if region := params.get("region", "").strip():
-            queryset = queryset.filter(region_id=region) if region.isdigit() else queryset.none()
+            queryset = queryset.filter(region_id=region) if is_id(region) else queryset.none()
         if club := params.get("club", "").strip():
-            queryset = queryset.filter(organizer_club_id=club) if club.isdigit() else queryset.none()
+            queryset = queryset.filter(organizer_club_id=club) if is_id(club) else queryset.none()
         if boat_class := params.get("class", "").strip():
             queryset = queryset.filter(boat_classes__slug=boat_class)
         if event_type := params.get("type", "").strip():

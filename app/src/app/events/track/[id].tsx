@@ -6,8 +6,8 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { getRaceTrack, type RaceTrack } from '@/api/events';
 import { errorMessage } from '@/auth/errors';
-import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { RetryButton } from '@/components/RetryButton';
 import { Screen } from '@/components/Screen';
 import { TrackReplay } from '@/components/TrackReplay';
 import { colors, fonts, radius, spacing, typography } from '@/theme';
@@ -35,10 +35,9 @@ export default function RaceTrackScreen() {
         {error ? (
           <Card style={{ alignItems: 'center' }}>
             <Text style={[typography.body, { textAlign: 'center' }]}>{errorMessage(error, t)}</Text>
-            <Button
-              title={t('profile.retry')}
-              variant="ghost"
-              onPress={() => {
+            <RetryButton
+              error={error}
+              onRetry={() => {
                 setError(null);
                 fetchTrack();
               }}

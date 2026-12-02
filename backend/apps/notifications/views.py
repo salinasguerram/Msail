@@ -1,4 +1,5 @@
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from rest_framework import generics, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -51,7 +52,7 @@ class PushTokenView(APIView):
     def post(self, request):
         token = (request.data.get("token") or "").strip()
         if not token.startswith(("ExponentPushToken[", "ExpoPushToken[")) or len(token) > 200:
-            return Response({"token": ["Token inválido."]}, status=400)
+            return Response({"token": [_("Token inválido.")]}, status=400)
         # Si el celular era de otra cuenta (cambió de usuario), pasa a esta.
         PushToken.objects.update_or_create(
             token=token, defaults={"user": request.user, "platform": (request.data.get("platform") or "")[:10]}

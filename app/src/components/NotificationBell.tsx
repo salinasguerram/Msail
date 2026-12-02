@@ -33,17 +33,19 @@ export function NotificationBell() {
     };
   }, [user, pathname]);
 
-  const badge = unread > 9 ? '9+' : String(unread);
+  // Sin sesión no hay avisos: no se muestra lo que quedó de la cuenta anterior.
+  const count = user ? unread : 0;
+  const badge = count > 9 ? '9+' : String(count);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={unread ? t('notifications.bellUnread', { count: unread }) : t('notifications.bell')}
+      accessibilityLabel={count ? t('notifications.bellUnread', { count }) : t('notifications.bell')}
       hitSlop={12}
       onPress={() => router.push('/notifications')}
       style={{ paddingHorizontal: spacing.lg }}
     >
-      <Ionicons name={unread ? 'notifications' : 'notifications-outline'} size={24} color={colors.text} />
-      {unread ? (
+      <Ionicons name={count ? 'notifications' : 'notifications-outline'} size={24} color={colors.text} />
+      {count ? (
         <View style={styles.badge}>
           <Text style={styles.badgeText}>{badge}</Text>
         </View>

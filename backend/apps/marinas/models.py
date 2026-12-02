@@ -198,6 +198,11 @@ class MarinaRate(models.Model):
         verbose_name = _("tarifa")
         verbose_name_plural = _("tarifas orientativas")
         ordering = ["order", "id"]
+        # Reglas que también controla la base: ningún camino (panel, scripts, errores) puede guardar datos imposibles.
+        constraints = [
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="marina_rate_amount_positive"),
+            models.CheckConstraint(condition=models.Q(min_length_m__isnull=True) | models.Q(max_length_m__isnull=True) | models.Q(min_length_m__lte=models.F("max_length_m")), name="marina_rate_lengths_in_order"),
+        ]
 
     def __str__(self):
         return f"{self.label}: {self.amount} {self.currency} {self.get_unit_display()}"
@@ -261,6 +266,11 @@ class BerthRequest(models.Model):
         verbose_name_plural = _("solicitudes de amarre")
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["status", "-created_at"])]
+        # Reglas que también controla la base: ningún camino (panel, scripts, errores) puede guardar datos imposibles.
+        constraints = [
+            models.CheckConstraint(condition=models.Q(departure__gt=models.F("arrival")), name="berth_departure_after_arrival"),
+            models.CheckConstraint(condition=models.Q(length_m__gt=0), name="berth_length_positive"),
+        ]
 
     def __str__(self):
         return f"{self.boat_name} → {self.marina} ({self.arrival:%d/%m})"

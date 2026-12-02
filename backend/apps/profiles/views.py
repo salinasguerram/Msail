@@ -194,9 +194,19 @@ class SailorLookupView(APIView):
         email = get_user_model().objects.normalize_email(request.query_params.get("email", ""))
         if "@" not in email:
             return Response({"email": [_("Ingresá un email válido.")]}, status=status.HTTP_400_BAD_REQUEST)
-        if email == request.user.email:
+        if email.lower() == request.user.email.lower():
             return Response({"detail": _("Ese es tu propio email.")}, status=status.HTTP_400_BAD_REQUEST)
-        user = get_user_model().objects.filter(email=email, is_active=True).select_related("sailor_profile").first()
+        from apps.moderation.models import hidden_user_ids
+
+        # Con el email exacto se encuentra también un perfil privado (para sumarlo a la tripulación), pero no a
+        # alguien bloqueado en cualquier sentido: la respuesta es la misma que si la cuenta no existiera.
+        user = (
+            get_user_model()
+            .objects.filter(email__iexact=email, is_active=True)
+            .exclude(pk__in=hidden_user_ids(request.user))
+            .select_related("sailor_profile")
+            .first()
+        )
         if user is None:
             return Response({"detail": _("No hay ninguna cuenta de MSAIL con ese email.")}, status=status.HTTP_404_NOT_FOUND)
         return Response(CrewCandidateSerializer(user, context={"request": request}).data)

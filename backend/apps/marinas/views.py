@@ -2,11 +2,13 @@ from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
 from django.db.models import Count
+from django.utils.translation import gettext as _
 from rest_framework import generics, permissions, serializers, status
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.core.params import is_id
+from apps.core.throttles import SuccessOnlyThrottle
 from apps.core.text import normalize
 
 from .models import SERVICE_KEYS, BerthRequest, Marina, PlaceKind, RequestStatus
@@ -20,9 +22,10 @@ def parse_meters(value, name):
     try:
         number = Decimal(value.replace(",", "."))
     except InvalidOperation as exc:
-        raise serializers.ValidationError({name: ["Ingresá un número en metros."]}) from exc
-    if number <= 0 or number > 1000:
-        raise serializers.ValidationError({name: ["Ingresá un número en metros."]})
+        raise serializers.ValidationError({name: [_("Ingresá un número en metros.")]}) from exc
+    # «NaN» o «Infinity» se leen como número pero no se pueden comparar.
+    if not number.is_finite() or number <= 0 or number > 1000:
+        raise serializers.ValidationError({name: [_("Ingresá un número en metros.")]})
     return number
 
 
@@ -54,7 +57,7 @@ class MarinaListView(generics.ListAPIView):
         if country := params.get("country", "").strip().upper():
             queryset = queryset.filter(country__iso_code=country)
         if region := params.get("region", "").strip():
-            queryset = queryset.filter(region_id=region) if region.isdigit() else queryset.none()
+            queryset = queryset.filter(region_id=region) if is_id(region) else queryset.none()
         if kind := params.get("kind", "").strip():
             if kind not in PlaceKind.values:
                 raise serializers.ValidationError({"kind": [f"Valores posibles: {', '.join(PlaceKind.values)}."]})
@@ -103,7 +106,7 @@ class BerthRequestCreateView(APIView):
     """Pedir amarre en una marina (requiere sesión). Queda pendiente hasta que el equipo responda."""
 
     permission_classes = [permissions.IsAuthenticated]
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [SuccessOnlyThrottle]
     throttle_scope = "berth_request"
 
     @transaction.atomic
@@ -113,6 +116,7 @@ class BerthRequestCreateView(APIView):
         serializer.is_valid(raise_exception=True)
         berth_request = serializer.save(marina=marina, user=request.user)
         request_created(berth_request)
+        SuccessOnlyThrottle.record(request, self)
         return Response(BerthRequestSerializer(berth_request).data, status=status.HTTP_201_CREATED)
 
 

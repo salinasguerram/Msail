@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from apps.boats.models import Boat
@@ -146,7 +147,7 @@ class BerthRequestCreateSerializer(serializers.ModelSerializer):
     def validate_boat(self, boat):
         user = self.context["request"].user
         if boat and boat.owner_id != user.id:
-            raise serializers.ValidationError("Elegí uno de tus barcos.")
+            raise serializers.ValidationError(_("Elegí uno de tus barcos."))
         return boat
 
     def validate(self, attrs):
@@ -158,9 +159,9 @@ class BerthRequestCreateSerializer(serializers.ModelSerializer):
                 if attrs.get(field) is None:
                     attrs[field] = getattr(boat, field)
         if not attrs.get("boat_name", "").strip():
-            raise serializers.ValidationError({"boat_name": ["Indicá el nombre del barco."]})
+            raise serializers.ValidationError({"boat_name": [_("Indicá el nombre del barco.")]})
         if attrs.get("length_m") is None:
-            raise serializers.ValidationError({"length_m": ["Indicá la eslora del barco."]})
+            raise serializers.ValidationError({"length_m": [_("Indicá la eslora del barco.")]})
         attrs["contact_name"] = (attrs.get("contact_name") or user.get_full_name() or user.email).strip()
         attrs["contact_email"] = attrs.get("contact_email") or user.email
         candidate = BerthRequest(marina=self.context["marina"], user=user, **attrs)

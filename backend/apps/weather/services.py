@@ -125,6 +125,12 @@ WIND_GRID_STEP = 15  # grados entre puntos de la grilla (240 puntos)
 WIND_OFFSETS = (0, 12, 24, 48)  # horas desde ahora que se pueden elegir en el mapa
 
 
+WIND_LAST_KEY = "wind-grid:last"
+WIND_LAST_SECONDS = 24 * 3600  # la copia de respaldo dura un día
+WIND_DOWN_KEY = "wind-grid:down"
+WIND_RETRY_SECONDS = 120  # después de una falla, se espera 2 minutos antes de volver a pedir
+
+
 def wind_grid_coords():
     return [(lat, lng) for lat in range(-60, 76, WIND_GRID_STEP) for lng in range(-180, 180, WIND_GRID_STEP)]
 
@@ -139,6 +145,10 @@ def get_wind_grid():
     cached = cache.get(key)
     if cached:
         return cached
+
+    # Si Open-Meteo acaba de fallar, no se vuelve a pedir enseguida: se sirve la última grilla buena.
+    if cache.get(WIND_DOWN_KEY):
+        return _last_wind_grid()
 
     coords = wind_grid_coords()
     params = {
@@ -155,9 +165,11 @@ def get_wind_grid():
         data = response.json()
     except (requests.RequestException, ValueError) as exc:
         logger.warning("Open-Meteo (grilla de viento) falló: %s", exc)
-        raise ForecastUnavailable from exc
+        cache.set(WIND_DOWN_KEY, True, WIND_RETRY_SECONDS)
+        return _last_wind_grid()
     if not isinstance(data, list) or len(data) != len(coords):
-        raise ForecastUnavailable
+        cache.set(WIND_DOWN_KEY, True, WIND_RETRY_SECONDS)
+        return _last_wind_grid()
 
     times = data[0]["hourly"]["time"]
     wanted = [(now + timedelta(hours=h)).strftime("%Y-%m-%dT%H:00") for h in WIND_OFFSETS]
@@ -182,7 +194,16 @@ def get_wind_grid():
         "source": SOURCE,
     }
     cache.set(key, result, CACHE_SECONDS)
+    cache.set(WIND_LAST_KEY, result, WIND_LAST_SECONDS)
     return result
+
+
+def _last_wind_grid():
+    """La última grilla buena (hasta un día de antigüedad), marcada como vieja; si no hay, el servicio no está."""
+    last = cache.get(WIND_LAST_KEY)
+    if not last:
+        raise ForecastUnavailable
+    return {**last, "stale": True}
 
 
 # ---------- Clima marino de una zona (grilla fina por hora)

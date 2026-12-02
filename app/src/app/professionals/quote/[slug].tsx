@@ -15,8 +15,8 @@ import { FormSection } from '@/components/FormSection';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { colors, spacing, typography } from '@/theme';
+import { isDate, toIsoDate, typeDate } from '@/utils/dateInput';
 
-const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 
 export default withAuth(QuoteScreen);
 
@@ -71,7 +71,7 @@ function QuoteScreen() {
         boat_description: boat ? '' : boatDescription.trim(),
         details: details.trim(),
         location: location.trim(),
-        needed_by: neededBy || null,
+        needed_by: neededBy ? toIsoDate(neededBy) : null,
         contact_phone: phone.trim(),
       });
       notify(t('quotes.sent'));
@@ -144,7 +144,7 @@ function QuoteScreen() {
       <TextField
         label={t('quotes.neededBy')}
         value={neededBy}
-        onChangeText={(v) => setNeededBy(v.replace(/[^\d-]/g, '').slice(0, 10))}
+        onChangeText={(v) => setNeededBy(typeDate(v))}
         placeholder={t('result.datePlaceholder')}
         keyboardType="numbers-and-punctuation"
         error={errors.neededBy}

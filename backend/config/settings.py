@@ -134,8 +134,13 @@ DATABASES = {
         env("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
         # En Vercel cada pedido puede correr en una máquina distinta: conexiones cortas (sin quedar abiertas).
         conn_max_age=0 if ON_VERCEL else 600,
+        conn_health_checks=not ON_VERCEL,
     )
 }
+# Pooler de Supabase en modo transacción (puerto 6543, el recomendado para Vercel): no admite cursores del lado
+# del servidor, así que Django los desactiva. Con el modo sesión (5432) no cambia nada.
+if DATABASES["default"].get("PORT") in (6543, "6543"):
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 
 AUTH_USER_MODEL = "accounts.User"
 
@@ -153,6 +158,16 @@ LANGUAGES = [
     ("es", "Español"),
     ("en", "English"),
 ]
+# Caché compartida en la base de datos: en Vercel cada instancia tiene su propia memoria, así que los límites
+# de intentos y las copias del pronóstico tienen que vivir en un lugar común. Tabla: `manage.py createcachetable`.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "msail_cache",
+        "OPTIONS": {"MAX_ENTRIES": 5000},
+    }
+}
+
 LOCALE_PATHS = [BASE_DIR / "locale"]
 
 TIME_ZONE = "UTC"

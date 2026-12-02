@@ -101,6 +101,9 @@ class CrewMemberSerializer(serializers.ModelSerializer):
         return request.build_absolute_uri(url) if request and not url.startswith("http") else url
 
 
+OLDEST_RESULT_YEAR = 1900  # antes de eso, casi seguro es un error de tipeo
+
+
 class RaceResultSerializer(serializers.ModelSerializer):
     boat_class = serializers.SlugRelatedField(
         slug_field="slug", queryset=BoatClass.objects.all(), required=False, allow_null=True
@@ -146,6 +149,8 @@ class RaceResultSerializer(serializers.ModelSerializer):
             attrs["event_name"] = name
         if creating and not attrs.get("date"):
             raise serializers.ValidationError({"date": [_("Este campo es requerido.")]})
+        if attrs.get("date") and attrs["date"].year < OLDEST_RESULT_YEAR:
+            raise serializers.ValidationError({"date": [_("Revisá el año de la regata.")]})
         boat = attrs.get("boat")
         if boat:
             # Completa nombre y clase desde el barco si no se indicaron.

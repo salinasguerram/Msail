@@ -12,8 +12,35 @@ from .dashboard import build_dashboard
 EMAIL_NOT_VERIFIED = "Tu cuenta tiene que tener el email verificado para entrar al panel."
 
 
+ADMIN_LOGIN_MAX_FAILS = 10  # intentos fallidos permitidos por dirección IP...
+ADMIN_LOGIN_WINDOW = 15 * 60  # ...cada 15 minutos
+TOO_MANY_ATTEMPTS = "Demasiados intentos fallidos. Esperá 15 minutos y probá de nuevo."
+
+
+def client_ip(request):
+    # En Vercel la IP real del visitante viene en X-Forwarded-For (la primera de la lista).
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    return forwarded.split(",")[0].strip() or request.META.get("REMOTE_ADDR", "")
+
+
 class MsailLoginForm(AuthenticationForm):
-    """Login del panel: además de ser staff, la cuenta tiene que tener el email verificado."""
+    """
+    Login del panel: además de ser staff, la cuenta tiene que tener el email verificado.
+    Después de varios intentos fallidos desde la misma IP se bloquea un rato (evita adivinar contraseñas).
+    """
+
+    def clean(self):
+        from django.core.cache import cache
+
+        key = f"admin-login-fails:{client_ip(self.request)}" if self.request else None
+        if key and cache.get(key, 0) >= ADMIN_LOGIN_MAX_FAILS:
+            raise ValidationError(TOO_MANY_ATTEMPTS, code="too_many_attempts")
+        try:
+            return super().clean()
+        except ValidationError:
+            if key:
+                cache.set(key, cache.get(key, 0) + 1, ADMIN_LOGIN_WINDOW)
+            raise
 
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)

@@ -348,3 +348,68 @@ msgstr "Tu contraseña se cambió."
 
 msgid "and"
 msgstr "y"
+
+# Mensajes de Django y DRF que la app muestra al usuario: en español rioplatense, como el resto de la app.
+
+msgid "Date has wrong format. Use one of these formats instead: {format}."
+msgstr "Usá el formato AAAA-MM-DD."
+
+msgid "Ensure this value is greater than or equal to {min_value}."
+msgstr "Tiene que ser mayor o igual a {min_value}."
+
+msgid "Ensure this value is less than or equal to {max_value}."
+msgstr "Tiene que ser menor o igual a {max_value}."
+
+msgid "Ensure this value is greater than or equal to %(limit_value)s."
+msgstr "Tiene que ser mayor o igual a %(limit_value)s."
+
+msgid "Ensure this value is less than or equal to %(limit_value)s."
+msgstr "Tiene que ser menor o igual a %(limit_value)s."
+
+msgid "Ensure this field has no more than {max_length} characters."
+msgstr "Usá como máximo {max_length} caracteres."
+
+msgid "Ensure this field has at least {min_length} characters."
+msgstr "Usá al menos {min_length} caracteres."
+
+msgid "This field is required."
+msgstr "Completá este campo."
+
+msgid "This field may not be blank."
+msgstr "Completá este campo."
+
+msgid "This field may not be null."
+msgstr "Completá este campo."
+
+msgid "A valid integer is required."
+msgstr "Ingresá un número entero."
+
+msgid "A valid number is required."
+msgstr "Ingresá un número."
+
+msgid "Enter a valid email address."
+msgstr "Ingresá un email válido."
+
+msgid "Enter a valid URL."
+msgstr "Ingresá una dirección web válida (con https://)."
+
+msgid "\"{input}\" is not a valid choice."
+msgstr "«{input}» no es una opción válida."
+
+msgid "Invalid pk \"{pk_value}\" - object does not exist."
+msgstr "Esa opción no existe."
+
+msgid "Object with {slug_name}={value} does not exist."
+msgstr "Esa opción no existe."
+
+msgid "Request was throttled."
+msgstr "Hiciste muchos intentos seguidos. Esperá un rato y probá de nuevo."
+
+msgid "Not found."
+msgstr "No encontramos lo que buscás."
+
+msgid "Ensure that there are no more than {max_digits} digits in total."
+msgstr "Ingresá un número más chico."
+
+msgid "Ensure that there are no more than {max_decimal_places} decimal places."
+msgstr "Usá como máximo {max_decimal_places} decimales."

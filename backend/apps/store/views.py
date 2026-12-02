@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.core.params import is_id
 from apps.core.photos import PhotoUploadSerializer, UploadThrottle, check_limit
 from apps.moderation.models import hidden_user_ids
 from apps.sailing.models import BoatClass
@@ -88,7 +89,7 @@ class ProductListView(generics.ListAPIView):
         if boat_class := params.get("class"):
             products = products.filter(Q(boat_classes__slug=boat_class) | Q(boat_classes__isnull=True))
         if seller := params.get("seller"):
-            products = products.filter(seller_id=seller) if seller.isdigit() else products.none()
+            products = products.filter(seller_id=seller) if is_id(seller) else products.none()
         return products.distinct().order_by("-created_at", "-id")
 
 

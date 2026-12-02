@@ -168,9 +168,28 @@ class WindGridTests(APITestCase):
     def test_failure_is_503(self):
         with mock.patch("apps.weather.services.requests.get", side_effect=requests.Timeout("caído")):
             self.assertEqual(self.client.get("/api/weather/wind/").status_code, 503)
+        cache.clear()
         bad = mock.Mock(raise_for_status=mock.Mock(), json=mock.Mock(return_value=self.fake_grid(count=3)))
         with mock.patch("apps.weather.services.requests.get", return_value=bad):
             self.assertEqual(self.client.get("/api/weather/wind/").status_code, 503)
+
+    def test_failure_serves_last_good_grid_and_waits_before_retrying(self):
+        from apps.weather.services import WIND_LAST_KEY
+
+        good = mock.Mock(raise_for_status=mock.Mock(), json=mock.Mock(return_value=self.fake_grid()))
+        with mock.patch("apps.weather.services.requests.get", return_value=good):
+            self.client.get("/api/weather/wind/")
+        last = cache.get(WIND_LAST_KEY)
+        cache.clear()
+        cache.set(WIND_LAST_KEY, last, 3600)  # pasó la hora: la grilla de esta hora ya no está
+        with mock.patch("apps.weather.services.requests.get", side_effect=requests.Timeout("caído")) as get:
+            first = self.client.get("/api/weather/wind/")
+            second = self.client.get("/api/weather/wind/")
+        self.assertEqual(first.status_code, 200)
+        self.assertTrue(first.data["stale"])
+        self.assertEqual(len(first.data["points"]), 240)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(get.call_count, 1)  # después de una falla no se vuelve a pedir enseguida
 
 
 @override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "area-tests"}})

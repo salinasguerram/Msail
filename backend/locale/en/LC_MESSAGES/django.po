@@ -225,3 +225,48 @@ msgstr "The status of your quote request changed."
 
 msgid "La fecha no puede ser en el pasado."
 msgstr "The date can't be in the past."
+
+msgid "Usá el formato AAAA-MM-DD."
+msgstr "Use the YYYY-MM-DD format."
+
+msgid "Elegí uno de tus barcos."
+msgstr "Choose one of your boats."
+
+msgid "Indicá el nombre del barco."
+msgstr "Enter the boat's name."
+
+msgid "Indicá la eslora del barco."
+msgstr "Enter the boat's length."
+
+msgid "Ingresá un número en metros."
+msgstr "Enter a number in meters."
+
+msgid "Token inválido."
+msgstr "Invalid token."
+
+msgid "Contá un poco más qué necesitás (mínimo 10 caracteres)."
+msgstr "Tell us a bit more about what you need (at least 10 characters)."
+
+msgid "Verificá tu email para dejar una reseña."
+msgstr "Verify your email to leave a review."
+
+msgid "Elegí un puntaje de 1 a 5."
+msgstr "Choose a rating from 1 to 5."
+
+msgid "Elegí una clase."
+msgstr "Choose a class."
+
+msgid "Elegí una sede de regata, una zona de navegación o tu ubicación."
+msgstr "Choose a regatta venue, a sailing area or your location."
+
+msgid "El servicio de pronóstico no responde. Probá de nuevo en unos minutos."
+msgstr "The forecast service isn't responding. Try again in a few minutes."
+
+msgid "No encontramos lo que buscás."
+msgstr "We couldn't find what you're looking for."
+
+msgid "Revisá el año de la regata."
+msgstr "Check the regatta's year."
+
+msgid "Completá este campo."
+msgstr "Fill in this field."

@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /profile
+Disallow: /notifications
+Disallow: /store/orders
+Disallow: /store/seller
+Disallow: /marinas/requests
+Disallow: /professionals/quotes

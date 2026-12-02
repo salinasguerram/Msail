@@ -148,6 +148,11 @@ class RaceResult(models.Model):
         verbose_name = _("resultado")
         verbose_name_plural = _("resultados")
         ordering = ["-date", "position"]
+        # Reglas que también controla la base: ningún camino (panel, scripts, errores) puede guardar datos imposibles.
+        constraints = [
+            models.CheckConstraint(condition=models.Q(position__gte=1), name="race_result_position_from_1"),
+            models.CheckConstraint(condition=models.Q(fleet_size__isnull=True) | models.Q(position__lte=models.F("fleet_size")), name="race_result_position_within_fleet"),
+        ]
 
     def __str__(self):
         return f"{self.event_name} · {self.position}º"

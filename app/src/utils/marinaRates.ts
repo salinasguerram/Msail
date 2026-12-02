@@ -3,15 +3,21 @@ import type { MarinaRate } from '@/api/marinas';
 const FEET_PER_METER = 3.28084;
 
 /** Importe con el símbolo de su moneda, en el idioma de la app (ej. "€ 4,90" / "£4.90"). */
+// Monedas que se escriben con «$» solo: se aclara cuál es, porque en Argentina «$» se lee como pesos.
+const DOLLAR_LIKE: Record<string, string> = { USD: 'US$', ARS: 'AR$', UYU: 'UY$', CLP: 'CLP$', MXN: 'MX$', AUD: 'A$', NZD: 'NZ$', CAD: 'CA$' };
+
 export function formatMoney(amount: number, currency: string, language: string) {
   try {
-    return new Intl.NumberFormat(language, {
+    const parts = new Intl.NumberFormat(language, {
       style: 'currency',
       currency,
       // "£" en lugar de "GBP" (en español el formato por defecto usa el código).
       currencyDisplay: 'narrowSymbol',
       maximumFractionDigits: amount % 1 === 0 ? 0 : 2,
-    }).format(amount);
+    }).formatToParts(amount);
+    return parts
+      .map((part) => (part.type === 'currency' && part.value === '$' && DOLLAR_LIKE[currency] ? DOLLAR_LIKE[currency] : part.value))
+      .join('');
   } catch {
     return `${amount} ${currency}`;
   }

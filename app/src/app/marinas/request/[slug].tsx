@@ -17,13 +17,12 @@ import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { colors, spacing, typography } from '@/theme';
 import { estimate, formatMoney } from '@/utils/marinaRates';
+import { isDate, toIsoDate, typeDate } from '@/utils/dateInput';
 
 const BOAT_TYPES: BoatType[] = ['sailboat', 'catamaran', 'motor'];
-const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 const meters = (value: string) => value.replace(',', '.').replace(/[^\d.]/g, '').slice(0, 6);
-const dateInput = (value: string) => value.replace(/[^\d-]/g, '').slice(0, 10);
 const nightsBetween = (from: string, to: string) =>
-  isDate(from) && isDate(to) ? Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) : 0;
+  isDate(from) && isDate(to) ? Math.round((Date.parse(toIsoDate(to)!) - Date.parse(toIsoDate(from)!)) / 86_400_000) : 0;
 
 export default withAuth(BerthRequestScreen);
 
@@ -103,8 +102,8 @@ function BerthRequestScreen() {
         length_m: length,
         beam_m: beam || null,
         draft_m: draft || null,
-        arrival,
-        departure,
+        arrival: toIsoDate(arrival)!,
+        departure: toIsoDate(departure)!,
         contact_name: name.trim(),
         contact_email: email.trim(),
         contact_phone: phone.trim(),
@@ -191,7 +190,7 @@ function BerthRequestScreen() {
           <TextField
             label={t('berth.arrival')}
             value={arrival}
-            onChangeText={(v) => setArrival(dateInput(v))}
+            onChangeText={(v) => setArrival(typeDate(v))}
             placeholder={t('result.datePlaceholder')}
             keyboardType="numbers-and-punctuation"
             error={errors.arrival}
@@ -201,7 +200,7 @@ function BerthRequestScreen() {
           <TextField
             label={t('berth.departure')}
             value={departure}
-            onChangeText={(v) => setDeparture(dateInput(v))}
+            onChangeText={(v) => setDeparture(typeDate(v))}
             placeholder={t('result.datePlaceholder')}
             keyboardType="numbers-and-punctuation"
             error={errors.departure}

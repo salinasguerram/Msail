@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.db.models.functions import Coalesce
 from django.utils import timezone
+from django.utils.translation import gettext as _
 import math
 
 from rest_framework import permissions, status
@@ -9,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.core.params import is_id
 from apps.events.models import Event
 from apps.geo.models import Region
 
@@ -92,7 +94,7 @@ def describe_here(value):
 
 def find_place(place_id):
     """'event:<slug>' (sede), 'zone:<id>' (zona de navegación) o 'here:<lat>,<lng>' (ubicación de la persona)."""
-    kind, _, value = (place_id or "").partition(":")
+    kind, _sep, value = (place_id or "").partition(":")
     if kind == "here":
         return describe_here(value)
     if kind == "event":
@@ -100,7 +102,7 @@ def find_place(place_id):
             Event.objects.filter(is_published=True, slug=value, latitude__isnull=False).select_related("country").first()
         )
         return describe_event(event) if event else None
-    if kind == "zone" and value.isdigit():
+    if kind == "zone" and is_id(value):
         region = zones().filter(pk=value).first()
         return describe_zone(region) if region else None
     return None
@@ -133,12 +135,12 @@ class ForecastView(APIView):
     def get(self, request):
         place = find_place(request.query_params.get("place"))
         if not place:
-            return Response({"detail": "Elegí una sede de regata, una zona de navegación o tu ubicación."}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"detail": _("Elegí una sede de regata, una zona de navegación o tu ubicación.")}, status=status.HTTP_404_NOT_FOUND)
         try:
             forecast = get_forecast(place["latitude"], place["longitude"])
         except ForecastUnavailable:
             return Response(
-                {"detail": "El servicio de pronóstico no responde. Probá de nuevo en unos minutos."},
+                {"detail": _("El servicio de pronóstico no responde. Probá de nuevo en unos minutos.")},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         return Response({"place": place, **forecast})
@@ -157,12 +159,12 @@ class AreaView(APIView):
     def get(self, request):
         place = find_place(request.query_params.get("place"))
         if not place:
-            return Response({"detail": "Elegí una sede de regata, una zona de navegación o tu ubicación."}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"detail": _("Elegí una sede de regata, una zona de navegación o tu ubicación.")}, status=status.HTTP_404_NOT_FOUND)
         try:
             area = get_area(place["latitude"], place["longitude"])
         except ForecastUnavailable:
             return Response(
-                {"detail": "El servicio de pronóstico no responde. Probá de nuevo en unos minutos."},
+                {"detail": _("El servicio de pronóstico no responde. Probá de nuevo en unos minutos.")},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
         return Response({"place": place, **area})
@@ -178,6 +180,6 @@ class WindGridView(APIView):
             return Response(get_wind_grid())
         except ForecastUnavailable:
             return Response(
-                {"detail": "El servicio de pronóstico no responde. Probá de nuevo en unos minutos."},
+                {"detail": _("El servicio de pronóstico no responde. Probá de nuevo en unos minutos.")},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )

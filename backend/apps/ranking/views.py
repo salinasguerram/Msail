@@ -1,4 +1,5 @@
 from datetime import date
+from django.utils.translation import gettext as _
 
 from rest_framework import permissions
 from rest_framework.response import Response
@@ -50,7 +51,7 @@ class RankingView(APIView):
     def get(self, request):
         boat_class = (request.query_params.get("class") or "").strip()
         if not boat_class:
-            return Response({"class": ["Elegí una clase."]}, status=400)
+            return Response({"class": [_("Elegí una clase.")]}, status=400)
         division = request.query_params.get("division") or Division.OPEN
         if division not in Division.values:
             division = Division.OPEN

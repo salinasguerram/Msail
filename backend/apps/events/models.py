@@ -144,6 +144,10 @@ class Event(Located):
         verbose_name_plural = _("regatas")
         ordering = ["start_date", "name"]
         indexes = [models.Index(fields=["start_date"]), models.Index(fields=["event_type"])]
+        # Reglas que también controla la base: ningún camino (panel, scripts, errores) puede guardar datos imposibles.
+        constraints = [
+            models.CheckConstraint(condition=models.Q(end_date__isnull=True) | models.Q(end_date__gte=models.F("start_date")), name="event_ends_after_start"),
+        ]
 
     def __str__(self):
         return self.name
@@ -351,6 +355,10 @@ class EventResult(models.Model):
         verbose_name_plural = _("resultados de la regata")
         # Primero los que terminaron, por puesto; los DNF/DNS al final.
         ordering = ["category__order", "category__name", models.F("position").asc(nulls_last=True), "boat_name"]
+        # Reglas que también controla la base: ningún camino (panel, scripts, errores) puede guardar datos imposibles.
+        constraints = [
+            models.CheckConstraint(condition=models.Q(position__isnull=True) | models.Q(position__gte=1), name="event_result_position_from_1"),
+        ]
 
     def __str__(self):
         return f"{self.position or self.get_status_display()} · {self.boat_name}"

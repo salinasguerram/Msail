@@ -10,6 +10,7 @@ import { errorMessage } from '@/auth/errors';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { PremiumBadge, PremiumLock } from '@/components/Premium';
+import { RetryButton } from '@/components/RetryButton';
 import { Screen } from '@/components/Screen';
 import { colors, fonts, radius, spacing, typography } from '@/theme';
 
@@ -32,10 +33,9 @@ export default function LessonScreen() {
         {error ? (
           <Card style={{ alignItems: 'center' }}>
             <Text style={[typography.body, { textAlign: 'center' }]}>{errorMessage(error, t)}</Text>
-            <Button
-              title={t('profile.retry')}
-              variant="ghost"
-              onPress={() => {
+            <RetryButton
+              error={error}
+              onRetry={() => {
                 setError(null);
                 fetchVideo();
               }}

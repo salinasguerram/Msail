@@ -215,7 +215,10 @@ class Review(models.Model):
         verbose_name = _("reseña")
         verbose_name_plural = _("reseñas")
         ordering = ["-created_at"]
-        constraints = [models.UniqueConstraint(fields=["professional", "user"], name="one_review_per_user")]
+        constraints = [
+            models.UniqueConstraint(fields=["professional", "user"], name="one_review_per_user"),
+            models.CheckConstraint(condition=models.Q(rating__gte=1, rating__lte=5), name="review_rating_1_5"),
+        ]
 
     def __str__(self):
         return f"{self.rating}★ · {self.professional}"

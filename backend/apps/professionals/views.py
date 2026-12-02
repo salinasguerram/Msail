@@ -1,10 +1,13 @@
 from django.db import transaction
 from django.db.models import Avg, Count, F, Q
+from django.utils.translation import gettext as _
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.core.params import is_id
+from apps.core.throttles import SuccessOnlyThrottle
 from apps.core.text import normalize
 
 from .models import Professional, QuoteRequest, QuoteStatus, Review, Specialty
@@ -52,7 +55,7 @@ class ProfessionalListView(generics.ListAPIView):
         if country := params.get("country", "").strip().upper():
             queryset = queryset.filter(country__iso_code=country)
         if region := params.get("region", "").strip():
-            queryset = queryset.filter(region_id=region) if region.isdigit() else queryset.none()
+            queryset = queryset.filter(region_id=region) if is_id(region) else queryset.none()
         if params.get("order") == "rating":
             return queryset.order_by(F("rating_avg").desc(nulls_last=True), "-reviews_count", "name")
         return queryset.order_by("name")
@@ -99,7 +102,7 @@ class QuoteRequestCreateView(APIView):
     """Pedir presupuesto a un profesional (requiere sesión)."""
 
     permission_classes = [permissions.IsAuthenticated]
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [SuccessOnlyThrottle]
     throttle_scope = "quote_request"
 
     @transaction.atomic
@@ -109,6 +112,7 @@ class QuoteRequestCreateView(APIView):
         serializer.is_valid(raise_exception=True)
         quote = serializer.save(professional=professional, user=request.user)
         quote_created(quote)
+        SuccessOnlyThrottle.record(request, self)
         return Response(QuoteRequestSerializer(quote).data, status=status.HTTP_201_CREATED)
 
 
@@ -156,11 +160,11 @@ class ReviewListCreateView(generics.ListCreateAPIView):
     def create(self, request, *args, **kwargs):
         professional = get_published(kwargs["slug"])
         if not request.user.email_verified:
-            return Response({"detail": "Verificá tu email para dejar una reseña."}, status=status.HTTP_403_FORBIDDEN)
+            return Response({"detail": _("Verificá tu email para dejar una reseña.")}, status=status.HTTP_403_FORBIDDEN)
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         if "rating" not in serializer.validated_data:
-            return Response({"rating": ["Elegí un puntaje de 1 a 5."]}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"rating": [_("Elegí un puntaje de 1 a 5.")]}, status=status.HTTP_400_BAD_REQUEST)
         review, created = Review.objects.update_or_create(
             professional=professional,
             user=request.user,
@@ -177,5 +181,5 @@ class MyReviewView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def delete(self, request, slug):
-        deleted, _ = Review.objects.filter(professional=get_published(slug), user=request.user).delete()
+        deleted, _count = Review.objects.filter(professional=get_published(slug), user=request.user).delete()
         return Response(status=status.HTTP_204_NO_CONTENT if deleted else status.HTTP_404_NOT_FOUND)
