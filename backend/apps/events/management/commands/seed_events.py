@@ -328,6 +328,18 @@ EVENTS = [
 
 # Circuito SailGP 2027 (calendario preliminar publicado por SailGP; Perth y la final todavía sin fecha).
 # Son regatas por equipos: no suman para el ranking.
+# Seguimiento oficial de la flota (botón «TRACKING»), solo los confirmados en el sitio de cada regata o en YB Races:
+# - Middle Sea 2026: la repetición en YB (yb.tl/rmsr2026, «Rolex Middle Sea Race 2026» en los datos de YB).
+# - Sydney Hobart, Caribbean 600, Fastnet, Mackinac y Middle Sea 2027: la página de seguimiento de cada organizador.
+TRACKING = {
+    "Rolex Middle Sea Race 2026": "https://yb.tl/rmsr2026",
+    "Rolex Sydney Hobart Yacht Race 2026": "https://rolexsydneyhobart.com/race/2026/tracker",
+    "RORC Caribbean 600 2027": "https://caribbean600.rorc.org/tracking",
+    "Rolex Fastnet Race 2027": "https://rolexfastnetrace.com/en/tracking",
+    "Chicago Yacht Club Race to Mackinac 2027": "https://www.cycracetomackinac.com/how-to-follow",
+    "Rolex Middle Sea Race 2027": "https://www.rolexmiddlesearace.com/following-the-race/",
+}
+
 SAILGP_2027 = [
     # ciudad, país, región, sede, lat, lng, inicio, fin
     ("Hong Kong", "HK", None, "Victoria Harbour", 22.2900, 114.1700, date(2027, 1, 23), date(2027, 1, 24)),
@@ -377,6 +389,9 @@ class Command(BaseCommand):
                 extra["ranking_level"] = data["level"]
             if "counts" in data:
                 extra["counts_for_ranking"] = data["counts"]
+            # El tracking solo se carga si está en la lista: no se borra el que el equipo pegó en el panel.
+            if data["name"] in TRACKING:
+                extra["live_tracking_url"] = TRACKING[data["name"]]
             event, was_created = Event.objects.update_or_create(
                 slug=slugify(data["name"]),
                 defaults={
