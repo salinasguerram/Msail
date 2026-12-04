@@ -2,16 +2,17 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { getRanking, getRankingOptions, type Division, type RankingEntry, type RankingOptions } from '@/api/ranking';
+import { useAuth } from '@/auth/AuthContext';
 import { errorMessage } from '@/auth/errors';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Screen } from '@/components/Screen';
 import { colors, fonts, radius, spacing, typography } from '@/theme';
-import { DemoNotice } from '@/components/DemoNotice';
+import { flagUrl, sailingCode } from '@/utils/countries';
 
 const MEDALS = ['#f5c542', '#c9d3e0', '#d9925b'];
 const ALL = 'all';
@@ -29,7 +30,11 @@ export default function RankingScreen() {
   const [category, setCategory] = useState<string>(ALL);
   const [boatClass, setBoatClass] = useState<string | null>(null);
   const [division, setDivision] = useState<Division>('open');
-  const [country, setCountry] = useState<string | null>(null);
+  const { user } = useAuth();
+  // «Mundial» o «Por país» (como en los bocetos): el país sale del perfil o, si no, el primero con resultados.
+  const [scope, setScope] = useState<'world' | 'country'>('world');
+  const [pickedCountry, setPickedCountry] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [table, setTable] = useState<{ key: string; entries: RankingEntry[] } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -53,6 +58,11 @@ export default function RankingScreen() {
   const current = classes.find((c) => c.slug === boatClass) ?? classes[0] ?? null;
   const divisions = current?.divisions ?? [];
   const currentDivision = divisions.includes(division) ? division : (divisions[0] ?? 'open');
+
+  const countryOptions = options?.countries ?? [];
+  const defaultCountry = countryOptions.find((c) => c.iso === user?.country)?.iso ?? countryOptions[0]?.iso ?? null;
+  const country = scope === 'country' ? (pickedCountry ?? defaultCountry) : null;
+  const countryName = countryOptions.find((c) => c.iso === country)?.name ?? '';
 
   const tableKey = current && season ? `${season}|${current.slug}|${currentDivision}|${country ?? ''}` : null;
   useEffect(() => {
@@ -81,29 +91,18 @@ export default function RankingScreen() {
 
   return (
     <Screen>
-      <View style={styles.hero}>
-        <View style={styles.heroIcon}>
-          <Ionicons name="podium" size={26} color={MEDALS[0]} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title}>{t('ranking.title')}</Text>
-          <Text style={typography.caption}>{t('ranking.subtitle')}</Text>
-        </View>
+      <View style={styles.header}>
+        <Text style={styles.title} numberOfLines={1}>
+          {country ? t('ranking.countryTitle', { country: countryName }) : t('ranking.worldTitle')}
+        </Text>
+        {options?.has_demo ? (
+          <View style={styles.demoBadge} accessibilityLabel={t('ranking.demo')}>
+            <Text style={styles.demoBadgeText}>{t('ranking.demoBadge')}</Text>
+          </View>
+        ) : null}
       </View>
 
-      {options && season !== null ? (
-        <SeasonPicker
-          season={season}
-          seasons={options.seasons}
-          onChange={(next) => {
-            setSeason(next);
-            setBoatClass(null);
-            setOpen(null);
-          }}
-        />
-      ) : null}
-
-      {!options ? (
+      {!options || season === null ? (
         <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
       ) : !options.classes.length ? (
         <Card style={{ alignItems: 'center', gap: spacing.sm }}>
@@ -112,21 +111,51 @@ export default function RankingScreen() {
         </Card>
       ) : (
         <>
-          {options.has_demo ? <DemoNotice text={t('ranking.demo')} /> : null}
-          {/* Filtros: temporada, tipo de barco, clase, división y país. */}
-          <View style={{ gap: spacing.sm }}>
-            {categories.length > 1 ? (
-              <Pills
-                items={[{ key: ALL, label: t('ranking.allTypes') }, ...categories.map((c) => ({ key: c, label: t(`ranking.categories.${c}`) }))]}
-                selected={category}
-                onSelect={(c) => {
-                  setCategory(c);
-                  setBoatClass(null);
-                }}
-              />
-            ) : null}
-            <Pills items={classes.map((c) => ({ key: c.slug, label: c.name }))} selected={current?.slug ?? null} onSelect={setBoatClass} strong />
-            <View style={styles.filterRow}>
+          {/* Clase y temporada en desplegables; tipo de barco y división detrás del botón de filtros. */}
+          <View style={styles.controls}>
+            <Dropdown
+              label={t('ranking.classLabel')}
+              value={current?.slug ?? ''}
+              options={classes.map((c) => ({ value: c.slug, label: c.name }))}
+              onChange={(slug) => {
+                setBoatClass(slug);
+                setOpen(null);
+              }}
+              style={{ flex: 1.3 }}
+            />
+            <Dropdown
+              label={t('ranking.seasonLabel')}
+              value={String(season)}
+              options={[...new Set(options.seasons.length ? options.seasons : [season])].sort((x, y) => y - x).map((y) => ({ value: String(y), label: String(y) }))}
+              onChange={(year) => {
+                setSeason(Number(year));
+                setBoatClass(null);
+                setOpen(null);
+              }}
+              style={{ flex: 1 }}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('ranking.filters')}
+              accessibilityState={{ expanded: filtersOpen }}
+              onPress={() => setFiltersOpen((v) => !v)}
+              style={[styles.filterButton, (filtersOpen || category !== ALL || currentDivision !== 'open') && { borderColor: colors.primary }]}
+            >
+              <Ionicons name="options-outline" size={20} color={colors.text} />
+            </Pressable>
+          </View>
+          {filtersOpen ? (
+            <View style={{ gap: spacing.sm }}>
+              {categories.length > 1 ? (
+                <Pills
+                  items={[{ key: ALL, label: t('ranking.allTypes') }, ...categories.map((c) => ({ key: c, label: t(`ranking.categories.${c}`) }))]}
+                  selected={category}
+                  onSelect={(c) => {
+                    setCategory(c);
+                    setBoatClass(null);
+                  }}
+                />
+              ) : null}
               {divisions.length > 1 ? (
                 <Pills
                   items={divisions.map((d) => ({ key: d, label: t(`ranking.divisions.${d}`) }))}
@@ -134,15 +163,38 @@ export default function RankingScreen() {
                   onSelect={(d) => setDivision(d as Division)}
                 />
               ) : null}
-              {options.countries.length > 1 ? (
-                <Pills
-                  items={[{ key: ALL, label: t('ranking.allCountries') }, ...options.countries.map((c) => ({ key: c.iso, label: c.name }))]}
-                  selected={country ?? ALL}
-                  onSelect={(c) => setCountry(c === ALL ? null : c)}
-                />
-              ) : null}
             </View>
-          </View>
+          ) : null}
+
+          {countryOptions.length ? (
+            <View style={styles.segment} accessibilityRole="tablist">
+              {(['world', 'country'] as const).map((key) => (
+                <Pressable
+                  key={key}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: scope === key }}
+                  onPress={() => {
+                    setScope(key);
+                    setOpen(null);
+                  }}
+                  style={[styles.segmentItem, scope === key && styles.segmentActive]}
+                >
+                  <Text style={[styles.segmentText, scope === key && { color: '#fff' }]}>{t(key === 'world' ? 'ranking.world' : 'ranking.byCountry')}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+          {scope === 'country' && country ? (
+            <Dropdown
+              label={t('ranking.countryLabel')}
+              value={country}
+              options={countryOptions.map((c) => ({ value: c.iso, label: c.name, flag: c.iso }))}
+              onChange={(iso) => {
+                setPickedCountry(iso);
+                setOpen(null);
+              }}
+            />
+          ) : null}
 
           {!entries ? (
             <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.lg }} />
@@ -153,18 +205,22 @@ export default function RankingScreen() {
           ) : (
             <>
               <Podium entries={entries.slice(0, 3)} />
+              <View style={styles.tableHead}>
+                <Text style={[styles.headText, { width: 64 }]}>{t('ranking.rankColumn')}</Text>
+                <Text style={[styles.headText, { flex: 1 }]}>{t('ranking.sailorColumn')}</Text>
+                <Text style={styles.headText}>{t('ranking.pointsColumn')}</Text>
+              </View>
               <View style={styles.table}>
-                {entries.map((entry) => (
+                {entries.slice(3).map((entry) => (
                   <Row key={entry.key} entry={entry} open={open === entry.key} onToggle={() => setOpen(open === entry.key ? null : entry.key)} />
                 ))}
               </View>
             </>
           )}
 
-          <Pressable accessibilityRole="button" onPress={() => setRulesOpen((v) => !v)} style={styles.rulesToggle}>
-            <Ionicons name="information-circle-outline" size={18} color={colors.primary} />
-            <Text style={styles.rulesToggleText}>{t('ranking.howTitle')}</Text>
-            <Ionicons name={rulesOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textMuted} />
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: rulesOpen }} onPress={() => setRulesOpen((v) => !v)} style={styles.rulesToggle}>
+            <Text style={styles.rulesToggleText}>{t('ranking.howLink')}</Text>
+            <Ionicons name={rulesOpen ? 'chevron-down' : 'chevron-forward'} size={16} color={colors.primary} />
           </Pressable>
           {rulesOpen ? (
             <Card style={{ gap: spacing.sm }}>
@@ -187,45 +243,61 @@ export default function RankingScreen() {
   );
 }
 
-/** «Temporada» y un selector con los años que tienen resultados, del más nuevo al más viejo. */
-function SeasonPicker({ season, seasons, onChange }: { season: number; seasons: number[]; onChange: (season: number) => void }) {
-  const { t } = useTranslation();
+type DropdownOption = { value: string; label: string; flag?: string };
+
+/** Desplegable compacto (clase, temporada, país): el valor elegido y, al tocarlo, la lista para cambiarlo. */
+function Dropdown({
+  label,
+  value,
+  options,
+  onChange,
+  style,
+}: {
+  label: string;
+  value: string;
+  options: DropdownOption[];
+  onChange: (value: string) => void;
+  style?: object;
+}) {
   const [open, setOpen] = useState(false);
-  const years = [...new Set(seasons.length ? seasons : [season])].sort((a, b) => b - a);
+  const current = options.find((o) => o.value === value);
   return (
-    <View style={styles.season}>
-      <Text style={styles.seasonLabel}>{t('ranking.seasonLabel')}</Text>
-      <View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${t('ranking.seasonLabel')} ${season}`}
-          accessibilityState={{ expanded: open }}
-          onPress={() => setOpen((v) => !v)}
-          style={({ pressed }) => [styles.yearButton, (open || pressed) && { borderColor: colors.primary }]}
-        >
-          <Text style={styles.yearText}>{season}</Text>
-          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
-        </Pressable>
-        {open ? (
-          <View style={styles.yearMenu} accessibilityRole="menu">
-            {years.map((year) => (
-              <Pressable
-                key={year}
-                accessibilityRole="menuitem"
-                accessibilityState={{ selected: year === season }}
-                onPress={() => {
-                  setOpen(false);
-                  if (year !== season) onChange(year);
-                }}
-                style={({ pressed }) => [styles.yearOption, year === season && styles.yearOptionActive, pressed && { opacity: 0.8 }]}
-              >
-                <Text style={[styles.yearOptionText, year === season && { color: '#fff' }]}>{year}</Text>
-                {year === season ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-      </View>
+    <View style={[{ zIndex: open ? 30 : 10 }, style]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${current?.label ?? ''}`}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((v) => !v)}
+        style={({ pressed }) => [styles.dropButton, (open || pressed) && { borderColor: colors.primary }]}
+      >
+        {current?.flag ? <Image source={{ uri: flagUrl(current.flag) }} style={styles.flagBig} /> : null}
+        <Text style={styles.dropText} numberOfLines={1}>
+          {current?.label ?? ''}
+        </Text>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
+      </Pressable>
+      {open ? (
+        <ScrollView style={styles.dropMenu} accessibilityRole="menu" nestedScrollEnabled>
+          {options.map((option) => (
+            <Pressable
+              key={option.value}
+              accessibilityRole="menuitem"
+              accessibilityState={{ selected: option.value === value }}
+              onPress={() => {
+                setOpen(false);
+                if (option.value !== value) onChange(option.value);
+              }}
+              style={({ pressed }) => [styles.dropOption, option.value === value && styles.dropOptionActive, pressed && { opacity: 0.8 }]}
+            >
+              {option.flag ? <Image source={{ uri: flagUrl(option.flag) }} style={styles.flagBig} /> : null}
+              <Text style={[styles.dropOptionText, option.value === value && { color: '#fff' }]} numberOfLines={1}>
+                {option.label}
+              </Text>
+              {option.value === value ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
     </View>
   );
 }
@@ -271,28 +343,63 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-/** Los tres primeros: el 1º al medio y más alto, como un podio. */
+function Flag({ iso }: { iso: string | null }) {
+  if (!iso) return null;
+  return (
+    <View style={styles.flagRow}>
+      <Image source={{ uri: flagUrl(iso) }} style={styles.flag} accessibilityIgnoresInvertColors />
+      <Text style={styles.flagCode}>{sailingCode(iso)}</Text>
+    </View>
+  );
+}
+
+function formatPoints(points: number, language: string) {
+  return points.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+/** Los tres primeros en tarjetas: el 1º al medio, más grande y más arriba; estrellas 3, 2 y 1. */
 function Podium({ entries }: { entries: RankingEntry[] }) {
+  const { t, i18n } = useTranslation();
   const order = [entries[1], entries[0], entries[2]];
-  const heights = [70, 96, 54];
   return (
     <View style={styles.podium}>
-      {order.map((entry, i) =>
-        entry ? (
-          <View key={entry.key} style={styles.podiumSpot}>
-            <Avatar uri={entry.sailor?.avatar ?? null} initials={initials(entry.name)} size={i === 1 ? 64 : 52} />
-            <Text style={styles.podiumName} numberOfLines={2}>
-              {entry.name}
-            </Text>
-            <Text style={styles.podiumPoints}>{entry.points.toLocaleString(undefined, { maximumFractionDigits: 1 })} pts</Text>
-            <View style={[styles.step, { height: heights[i], borderColor: MEDALS[entry.rank - 1] ?? colors.border }]}>
-              <Text style={[styles.stepRank, { color: MEDALS[entry.rank - 1] ?? colors.text }]}>{entry.rank}</Text>
+      {order.map((entry, i) => {
+        if (!entry) return <View key={i} style={styles.podiumSlot} />;
+        const medal = MEDALS[entry.rank - 1] ?? colors.border;
+        const first = entry.rank === 1;
+        return (
+          <View
+            key={entry.key}
+            accessible
+            accessibilityLabel={`${entry.rank}. ${entry.name}, ${formatPoints(entry.points, i18n.language)} ${t('ranking.pts')}`}
+            style={[styles.podiumSlot, !first && { marginTop: spacing.xl }]}
+          >
+            <View style={[styles.podiumCard, { borderColor: medal }, first && styles.podiumCardFirst]}>
+              <View style={[styles.photo, { height: first ? 132 : 112 }]}>
+                {entry.sailor?.avatar ? (
+                  <Image source={{ uri: entry.sailor.avatar }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                ) : (
+                  <Text style={[styles.photoInitials, { color: medal }]}>{initials(entry.name)}</Text>
+                )}
+                <View style={[styles.rankBadge, { backgroundColor: medal }]}>
+                  <Text style={styles.rankBadgeText}>{entry.rank}</Text>
+                </View>
+                <Text style={[styles.stars, { color: medal }]}>{'★'.repeat(4 - entry.rank)}</Text>
+              </View>
+              <View style={styles.podiumInfo}>
+                <Text style={styles.podiumName} numberOfLines={2}>
+                  {entry.name}
+                </Text>
+                <Flag iso={entry.country} />
+                <View style={styles.podiumDivider} />
+                <Text style={styles.podiumPoints}>
+                  {formatPoints(entry.points, i18n.language)} <Text style={styles.ptsUnit}>{t('ranking.pts')}</Text>
+                </Text>
+              </View>
             </View>
           </View>
-        ) : (
-          <View key={i} style={styles.podiumSpot} />
-        ),
-      )}
+        );
+      })}
     </View>
   );
 }
@@ -302,18 +409,19 @@ function Row({ entry, open, onToggle }: { entry: RankingEntry; open: boolean; on
   return (
     <View style={[styles.row, open && { borderColor: colors.primary }]}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onToggle} style={styles.rowMain}>
-        <Text style={[styles.rank, entry.rank <= 3 && { color: MEDALS[entry.rank - 1] }]}>{entry.rank}</Text>
+        <Text style={styles.rank}>{entry.rank}</Text>
         <Movement entry={entry} />
-        <View style={{ flex: 1, minWidth: 0 }}>
+        <Avatar uri={entry.sailor?.avatar ?? null} initials={initials(entry.name)} size={36} />
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text style={styles.rowName} numberOfLines={1}>
             {entry.name}
           </Text>
-          <Text style={typography.caption} numberOfLines={1}>
-            {[entry.sail_number, entry.boat_name !== entry.name ? entry.boat_name : null, entry.country_name].filter(Boolean).join(' · ')}
-          </Text>
+          <Flag iso={entry.country} />
         </View>
         <View style={{ alignItems: 'flex-end' }}>
-          <Text style={styles.points}>{entry.points.toLocaleString(i18n.language, { maximumFractionDigits: 1 })}</Text>
+          <Text style={styles.points}>
+            {formatPoints(entry.points, i18n.language)} <Text style={styles.ptsUnit}>{t('ranking.pts')}</Text>
+          </Text>
           <Text style={typography.caption}>{t('ranking.regattas', { count: entry.events })}</Text>
         </View>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textMuted} />
@@ -361,66 +469,70 @@ function Movement({ entry }: { entry: RankingEntry }) {
   return (
     <View style={styles.moveBox} accessibilityLabel={t(up ? 'ranking.up' : 'ranking.down', { count: Math.abs(entry.movement) })}>
       <Ionicons name={up ? 'caret-up' : 'caret-down'} size={12} color={up ? colors.success : colors.danger} />
-      <Text style={[styles.move, { color: up ? colors.success : colors.danger }]}>{Math.abs(entry.movement)}</Text>
+      <Text style={[styles.moveText, { color: up ? colors.success : colors.danger }]}>
+        {up ? '+' : '−'}
+        {Math.abs(entry.movement)}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  heroIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  title: { flex: 1, color: colors.text, fontFamily: fonts.display, fontSize: 28 },
+  demoBadge: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  demoBadgeText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  controls: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, zIndex: 20 },
+  filterButton: {
+    width: 48,
+    height: 46,
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(245,197,66,0.5)',
-    backgroundColor: 'rgba(245,197,66,0.1)',
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
-  title: { color: colors.text, fontFamily: fonts.display, fontSize: 26 },
-  filterRow: { gap: spacing.sm },
-  season: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, zIndex: 10 },
-  seasonLabel: { color: colors.text, fontFamily: fonts.heading, fontSize: 17 },
-  yearButton: {
+  dropButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    minWidth: 120,
-    justifyContent: 'space-between',
+    minHeight: 46,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  yearText: { color: colors.text, fontFamily: fonts.display, fontSize: 18 },
-  yearMenu: {
+  dropText: { flex: 1, color: colors.text, fontFamily: fonts.heading, fontSize: 17 },
+  dropMenu: {
     position: 'absolute',
     top: '100%',
-    right: 0,
     left: 0,
+    right: 0,
+    maxHeight: 280,
     marginTop: 4,
     padding: 4,
-    gap: 2,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    zIndex: 20,
     elevation: 6,
   },
-  yearOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.sm,
-  },
-  yearOptionActive: { backgroundColor: colors.primary },
-  yearOptionText: { color: colors.text, fontFamily: fonts.semibold, fontSize: 15 },
+  dropOption: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.sm },
+  dropOptionActive: { backgroundColor: colors.primary },
+  dropOptionText: { flex: 1, color: colors.text, fontFamily: fonts.semibold, fontSize: 15 },
+  segment: { flexDirection: 'row', padding: 4, gap: 4, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  segmentItem: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
+  segmentActive: { backgroundColor: colors.primary },
+  segmentText: { color: colors.textMuted, fontFamily: fonts.semibold, fontSize: 15 },
   pills: { gap: spacing.sm },
   pill: {
     paddingHorizontal: spacing.md,
@@ -433,36 +545,54 @@ const styles = StyleSheet.create({
   pillStrong: { paddingVertical: spacing.sm },
   pillActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   pillText: { color: colors.textMuted, fontFamily: fonts.semibold, fontSize: 13 },
-  podium: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, paddingTop: spacing.md },
-  podiumSpot: { flex: 1, alignItems: 'center', gap: 4 },
-  podiumName: { color: colors.text, fontFamily: fonts.semibold, fontSize: 13, textAlign: 'center' },
-  podiumPoints: { color: colors.textMuted, fontSize: 12 },
-  step: {
-    alignSelf: 'stretch',
-    marginTop: spacing.xs,
-    borderTopLeftRadius: radius.md,
-    borderTopRightRadius: radius.md,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-    backgroundColor: 'rgba(17,33,63,0.9)',
+  flagRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  flag: { width: 18, height: 12, borderRadius: 2 },
+  flagBig: { width: 24, height: 16, borderRadius: 2 },
+  flagCode: { color: colors.textMuted, fontSize: 12, fontWeight: '600', letterSpacing: 0.5 },
+  // Podio: tres tarjetas con foto; la del medio (1º) más alta y con borde dorado.
+  podium: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, paddingTop: spacing.sm },
+  podiumSlot: { flex: 1, minWidth: 0 },
+  podiumCard: { borderRadius: radius.md, borderWidth: 2, backgroundColor: colors.surface, overflow: 'hidden' },
+  podiumCardFirst: { shadowColor: '#f5c542', shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
+  photo: { backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  photoInitials: { fontFamily: fonts.display, fontSize: 34 },
+  rankBadge: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     alignItems: 'center',
-    paddingTop: spacing.sm,
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: 'rgba(5,11,24,0.6)',
   },
-  stepRank: { fontFamily: fonts.display, fontSize: 24 },
+  rankBadgeText: { color: colors.background, fontFamily: fonts.display, fontSize: 15 },
+  stars: { position: 'absolute', top: 6, right: 8, fontSize: 14, letterSpacing: 1, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 },
+  podiumInfo: { paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, gap: 4, alignItems: 'center' },
+  podiumName: { color: colors.text, fontFamily: fonts.heading, fontSize: 14, textAlign: 'center' },
+  podiumDivider: { alignSelf: 'stretch', height: 1, backgroundColor: colors.border, marginVertical: 2 },
+  podiumPoints: { color: colors.text, fontFamily: fonts.display, fontSize: 18 },
+  ptsUnit: { color: colors.textMuted, fontFamily: fonts.semibold, fontSize: 12 },
+  // Tabla del 4º para abajo.
+  tableHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, marginTop: spacing.sm },
+  headText: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
   table: { gap: spacing.sm },
   row: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: 'hidden' },
   rowMain: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md },
-  rank: { width: 28, color: colors.text, fontFamily: fonts.display, fontSize: 18, textAlign: 'center' },
-  moveBox: { width: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  move: { width: 30, fontSize: 11, fontWeight: '700', textAlign: 'center' },
+  rank: { width: 26, color: colors.text, fontFamily: fonts.display, fontSize: 18, textAlign: 'center' },
+  moveBox: { width: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 1 },
+  moveText: { fontSize: 12, fontWeight: '700' },
+  move: { width: 34, fontSize: 11, fontWeight: '700', textAlign: 'center' },
   rowName: { color: colors.text, fontFamily: fonts.semibold, fontSize: 15 },
-  points: { color: colors.text, fontFamily: fonts.heading, fontSize: 17 },
+  points: { color: colors.text, fontFamily: fonts.heading, fontSize: 16 },
   details: { borderTopWidth: 1, borderTopColor: colors.border, padding: spacing.md, gap: spacing.sm },
   result: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   resultPoints: { color: colors.text, fontFamily: fonts.semibold, fontSize: 14 },
   discarded: { color: colors.textMuted, textDecorationLine: 'line-through' },
-  rulesToggle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, alignSelf: 'flex-start' },
-  rulesToggleText: { color: colors.primary, fontFamily: fonts.semibold, fontSize: 14 },
+  rulesToggle: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end' },
+  rulesToggleText: { color: colors.primary, fontFamily: fonts.semibold, fontSize: 14, textDecorationLine: 'underline' },
   levels: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   level: {
     flexDirection: 'row',

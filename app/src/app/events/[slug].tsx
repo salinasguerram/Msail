@@ -16,6 +16,7 @@ import { EventGallery } from '@/components/EventGallery';
 import { EventResults, EventSailors } from '@/components/EventResults';
 import { NewsRow } from '@/components/NewsCards';
 import { Screen } from '@/components/Screen';
+import { EventWaters } from '@/components/seamap/EventWaters';
 import { colors, radius, spacing, typography } from '@/theme';
 import { goBack } from '@/utils/navigation';
 import { DemoNotice } from '@/components/DemoNotice';
@@ -186,6 +187,14 @@ export default function EventScreen() {
         ))}
         {mapUrl ? <Button title={t('event.openMap')} variant="secondary" onPress={() => Linking.openURL(mapUrl)} /> : null}
       </Card>
+
+      {/* En el agua: carta náutica, viento de la zona y flota con GPS (bocetos de Miguel). */}
+      {hasCoords ? (
+        <Card style={{ gap: spacing.sm }}>
+          <Text style={typography.label}>{t('waters.section')}</Text>
+          <EventWaters event={event} />
+        </Card>
+      ) : null}
 
       {event.organizer ? (
         <Card>

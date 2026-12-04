@@ -72,14 +72,22 @@ const NEAR_ALTITUDE = 0.9;
 /** Más lejos que esto, los pines que se pisan se juntan en uno con el número; más cerca, se apilan. */
 const CLUSTER_ALTITUDE = 1.0;
 
-// Íconos (SVG simples, 24x24): velero, ancla y llave.
-const ICONS = {
-  event: '<path d="M12 3v14M12 4l6 11h-6M11 6L5 15h6M4 18h16l-2 3H6z"/>',
-  marina: '<circle cx="12" cy="5" r="2"/><path d="M12 7v13M7 11h10M5 15a7 7 0 0 0 14 0"/>',
-  professional: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/>',
-};
-
-export function globeHtml({ background, language, satellite = null }: { background: string; language: string; satellite?: SatelliteConfig }) {
+/**
+ * Texturas del «planeta realista» (luces de las ciudades, brillo del mar y nubes), servidas por la web de MSAIL
+ * (app/public/textures). Son de Solar System Scope (CC BY 4.0), hechas con datos de la NASA.
+ * `assets`: dirección de la web; vacía, el planeta queda como antes (solo la imagen de día y el relieve).
+ */
+export function globeHtml({
+  background,
+  language,
+  satellite = null,
+  assets = '',
+}: {
+  background: string;
+  language: string;
+  satellite?: SatelliteConfig;
+  assets?: string;
+}) {
   return `<!doctype html>
 <html lang="${language}">
 <head>
@@ -89,20 +97,22 @@ export function globeHtml({ background, language, satellite = null }: { backgrou
   html, body { margin: 0; height: 100%; overflow: hidden; background: ${background}; font-family: -apple-system, system-ui, sans-serif; }
   #globe { position: absolute; inset: 0; cursor: grab; }
   #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #7f8fab; font-size: 14px; }
-  .pin { position: relative; transform: translate(-50%, -100%); cursor: pointer; transition: opacity .25s; }
-  .pin .dot { width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
-    display: flex; align-items: center; justify-content: center; border: 2px solid #fff;
-    box-shadow: 0 0 0 4px rgba(255,255,255,.12), 0 4px 12px rgba(0,0,0,.5); }
-  .pin svg { transform: rotate(45deg); width: 16px; height: 16px; fill: none; stroke: #050b18; stroke-width: 2.2;
-    stroke-linecap: round; stroke-linejoin: round; }
-  .pin.live .dot { animation: pulse 1.6s infinite; }
-  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 4px rgba(230,57,70,.35); } 50% { box-shadow: 0 0 0 10px rgba(230,57,70,0); } }
-  .pin .leader { position: absolute; left: 50%; top: 30px; width: 2px; margin-left: -1px; background: rgba(255,255,255,.55); }
-  .pin .label { display: none; position: absolute; left: 30px; top: 3px; max-width: 150px; overflow: hidden; text-overflow: ellipsis;
+  /* Baliza: un punto luminoso del color del tipo, con un halo que late despacio (como las balizas en el mar). */
+  .pin { position: relative; transform: translate(-50%, -50%); cursor: pointer; transition: opacity .25s; }
+  .pin .dot { position: relative; width: 14px; height: 14px; border-radius: 50%; background: var(--c);
+    box-shadow: 0 0 0 2px rgba(255,255,255,.85), 0 0 10px 3px var(--c), 0 0 22px 6px var(--glow); }
+  .pin .dot::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid var(--c);
+    opacity: 0; animation: beacon 2.6s ease-out infinite; }
+  .pin .dot::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: rgba(255,255,255,.85); }
+  @keyframes beacon { 0% { transform: scale(.6); opacity: .8; } 100% { transform: scale(2.1); opacity: 0; } }
+  .pin.live .dot::after { animation-duration: 1.2s; }
+  .pin:hover .dot, .pin.open .dot { transform: scale(1.25); }
+  .pin .leader { position: absolute; left: 50%; top: 14px; width: 2px; margin-left: -1px; background: rgba(255,255,255,.45); }
+  .pin .label { display: none; position: absolute; left: 22px; top: -3px; max-width: 150px; overflow: hidden; text-overflow: ellipsis;
     white-space: nowrap; background: rgba(5,11,24,.88); border: 1px solid #1c2c4d; border-radius: 6px; padding: 2px 7px;
     color: #e6edf7; font-size: 11px; font-weight: 600; pointer-events: none; }
   body.near .pin .label, .pin.stacked .label { display: block; }
-  .pin .card { display: none; position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); width: 190px; z-index: 2;
+  .pin .card { display: none; position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); width: 190px; z-index: 2;
     background: rgba(11,23,48,.96); border: 1px solid #1c2c4d; border-radius: 10px; padding: 8px 10px;
     color: #e6edf7; font-size: 12px; line-height: 1.35; box-shadow: 0 8px 24px rgba(0,0,0,.5); pointer-events: none; }
   .pin .card b { display: block; font-size: 13px; margin-bottom: 2px; }
@@ -115,6 +125,10 @@ export function globeHtml({ background, language, satellite = null }: { backgrou
   #satellite-credit { position: fixed; left: 8px; bottom: 6px; z-index: 5; display: none; pointer-events: none;
     font: 10px system-ui, sans-serif; color: rgba(255,255,255,.75); text-shadow: 0 1px 3px rgba(0,0,0,.9); }
   body.satellite #satellite-credit { display: block; }
+  /* Crédito de las texturas del planeta (CC BY 4.0): de lejos, en la misma esquina. */
+  #texture-credit { position: fixed; left: 8px; bottom: 6px; z-index: 5; display: none; pointer-events: none;
+    font: 9px system-ui, sans-serif; color: rgba(255,255,255,.45); text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+  body.textures:not(.satellite) #texture-credit { display: block; }
   .country-label { transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; color: #fff;
     font-size: 15px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; padding: 4px 12px; border-radius: 999px;
     background: rgba(5,11,24,.55); border: 1px solid rgba(156,200,255,.55); box-shadow: 0 4px 16px rgba(0,0,0,.45);
@@ -127,9 +141,13 @@ export function globeHtml({ background, language, satellite = null }: { backgrou
   body.z2 .sea.t2, body.z3 .sea.t2, body.z3 .sea.t3 { display: block; }
   /* Se mueven en la placa de video en lugar de redibujarse en cada cuadro. */
   .pin, .sea, .cluster, .country-label { will-change: transform, opacity; }
-  .cluster { transform: translate(-50%, -50%); width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
-    display: flex; align-items: center; justify-content: center; color: #050b18; font-weight: 800; font-size: 14px;
-    border: 2px solid #fff; box-shadow: 0 0 0 5px rgba(255,255,255,.14), 0 4px 12px rgba(0,0,0,.5); transition: opacity .25s; }
+  .cluster { position: relative; transform: translate(-50%, -50%); width: 18px; height: 18px; border-radius: 50%; cursor: pointer;
+    box-shadow: 0 0 0 2px rgba(255,255,255,.85), 0 0 12px 4px var(--c), 0 0 26px 8px var(--glow); transition: opacity .25s; }
+  .cluster::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--c);
+    opacity: 0; animation: beacon 2.6s ease-out infinite; }
+  .cluster .count { position: absolute; left: -12px; top: -14px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box;
+    border-radius: 9px; background: #050b18; border: 1px solid rgba(255,255,255,.7); color: #fff; font-size: 11px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; }
   body.wind .pin { opacity: .75; }
 </style>
 </head>
@@ -137,13 +155,13 @@ export function globeHtml({ background, language, satellite = null }: { backgrou
 <div id="loading">…</div>
 <div id="globe"></div>
 <div id="satellite-credit"></div>
+<div id="texture-credit">Texturas: Solar System Scope (CC BY 4.0) · NASA</div>
 <script src="${GLOBE_GL}"></script>
 <script>
 (function () {
   var COLORS = ${JSON.stringify(POINT_COLORS)};
   var WIND_SCALE = ${JSON.stringify(WIND_SCALE)};
   var FIELD_SCALES = ${JSON.stringify(FIELD_SCALES)};
-  var ICONS = ${JSON.stringify(ICONS)};
   var LANG = ${JSON.stringify(language)};
   // Mares y océanos en el idioma de la app.
   var SEAS = ${JSON.stringify(SEAS)}.map(function (s) {
@@ -157,8 +175,8 @@ export function globeHtml({ background, language, satellite = null }: { backgrou
   // Duración de los cambios de vista (Explorar y volver al inicio): larga y con aceleración suave.
   var TRANSITION_MS = 1400;
   var CLUSTER = ${CLUSTER_ALTITUDE};
-  var STACK = 40; // separación vertical entre pines apilados (px)
-  var OVERLAP = 34; // dos pines a menos de esto (px en pantalla) se pisan
+  var STACK = 30; // separación vertical entre balizas apiladas (px)
+  var OVERLAP = 22; // dos balizas a menos de esto (px en pantalla) se pisan
   var native = !!window.ReactNativeWebView;
 
   function send(msg) {
@@ -288,10 +306,12 @@ export function globeHtml({ background, language, satellite = null }: { backgrou
     var color = p.live ? COLORS.live : COLORS[p.kind];
     node.className = 'pin' + (p.live ? ' live' : '') + (p.id === openPinId ? ' open' : '') + (d.size > 1 ? ' stacked' : '');
     node.style.pointerEvents = 'auto';
+    node.style.setProperty('--c', color);
+    node.style.setProperty('--glow', glow(color));
     if (d.stack) node.style.marginTop = (-d.stack * STACK) + 'px';
     node.innerHTML =
-      (d.stack ? '<div class="leader" style="height:' + (d.stack * STACK) + 'px"></div>' : '') +
-      '<div class="dot" style="background:' + color + '"><svg viewBox="0 0 24 24">' + ICONS[p.kind] + '</svg></div>' +
+      (d.stack ? '<div class="leader" style="height:' + (d.stack * STACK - 7) + 'px"></div>' : '') +
+      '<div class="dot"></div>' +
       '<div class="label">' + esc(p.name) + '</div>' +
       '<div class="card"><em style="color:' + color + '">' + esc(p.typeLabel || '') + '</em><b>' + esc(p.name) + '</b>' +
       '<span>' + esc(p.summary || p.subtitle || '') + '</span></div>';
@@ -326,14 +346,30 @@ export function globeHtml({ background, language, satellite = null }: { backgrou
     var colors = d.members.map(function (p) { return p.live ? COLORS.live : COLORS[p.kind]; });
     var step = 100 / colors.length;
     var stops = colors.map(function (c, i) { return c + ' ' + (i * step) + '% ' + ((i + 1) * step) + '%'; }).join(', ');
+    // El halo toma el color más repetido del grupo (o el rojo si hay una regata en vivo).
+    var main = colors.indexOf(COLORS.live) >= 0 ? COLORS.live : mostCommon(colors);
     node.className = 'cluster';
     node.style.pointerEvents = 'auto';
     node.style.background = 'conic-gradient(' + stops + ')';
+    node.style.setProperty('--c', main);
+    node.style.setProperty('--glow', glow(main));
     node.title = d.members.map(function (p) { return p.name; }).join(' · ');
-    node.innerHTML = '<span style="background:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center">' + d.members.length + '</span>';
-    // Al tocarlo, se acerca a la zona (ahí los pines se apilan) y la app lista lo que hay.
+    node.innerHTML = '<span class="count">' + d.members.length + '</span>';
+    // Al tocarlo, se acerca a la zona (ahí las balizas se apilan) y la app lista lo que hay.
     pressable(node, function () { tap(d.lat, d.lng, d.members[0].id, true); });
     return node;
+  }
+
+  function mostCommon(list) {
+    var counts = {};
+    list.forEach(function (c) { counts[c] = (counts[c] || 0) + 1; });
+    return Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0];
+  }
+
+  // Halo suave del color de la baliza (el mismo color, transparente).
+  function glow(hex) {
+    var n = parseInt(String(hex).replace('#', ''), 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',0.35)';
   }
 
   function esc(s) {
@@ -379,8 +415,61 @@ export function globeHtml({ background, language, satellite = null }: { backgrou
   // También cuando la cámara se mueve sola (al acercarse a un lugar en Clima, Eventos o Servicios).
   if (SATELLITE) setInterval(function () { updateSatellite(globe.pointOfView().altitude); }, 500);
 
+  // ---------- Planeta realista: luces de las ciudades, brillo del mar y nubes que giran despacio.
+  // globe.gl trae su propio three.js adentro y no lo expone: las clases se toman de los objetos que ya armó
+  // (textura, color, material y esfera del planeta), así todo usa la misma copia de three.js.
+  var ASSETS = ${JSON.stringify(assets)};
+  var clouds = null;
+  var CLOUDS_MIN_ALTITUDE = 1.1; // de cerca se esconden: taparían la imagen satelital
+  function texture(url, Texture, colorSpace, done) {
+    var img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function () {
+      var t = new Texture(img);
+      if (colorSpace) t.colorSpace = colorSpace;
+      t.needsUpdate = true;
+      done(t);
+    };
+    img.src = url;
+  }
+  function makeRealistic(tries) {
+    if (!ASSETS) return;
+    var mat = globe.globeMaterial();
+    if (!mat || !mat.map || !mat.map.image) { if (tries < 40) setTimeout(function () { makeRealistic(tries + 1); }, 250); return; }
+    var Texture = mat.map.constructor, Color = mat.emissive.constructor; // «color» viene vacío: three-globe usa solo la imagen
+    document.body.classList.add('textures');
+    texture(ASSETS + '/textures/water.jpg', Texture, null, function (t) {
+      mat.specularMap = t;
+      mat.specular = new Color('#4f86c6');
+      mat.shininess = 20;
+      mat.needsUpdate = true;
+    });
+    texture(ASSETS + '/textures/night.jpg', Texture, mat.map.colorSpace, function (t) {
+      mat.emissiveMap = t;
+      mat.emissive = new Color('#ffd28a');
+      mat.emissiveIntensity = 0.6;
+      mat.needsUpdate = true;
+    });
+    var mesh = null;
+    globe.scene().traverse(function (o) { if (!mesh && o.material === mat) mesh = o; });
+    if (!mesh || !mesh.geometry) return;
+    texture(ASSETS + '/textures/clouds.jpg', Texture, null, function (t) {
+      var cloudMat = new mat.constructor({ color: new Color('#ffffff'), alphaMap: t, transparent: true, opacity: 0.85, depthWrite: false });
+      var r = globe.getGlobeRadius() * 1.008;
+      clouds = new mesh.constructor(new mesh.geometry.constructor(r, 64, 64), cloudMat);
+      clouds.visible = globe.pointOfView().altitude > CLOUDS_MIN_ALTITUDE;
+      globe.scene().add(clouds);
+      (function spin() {
+        if (clouds) clouds.rotation.y += 0.00008;
+        requestAnimationFrame(spin);
+      })();
+    });
+  }
+  makeRealistic(0);
+
   globe.onZoom(function (pov) {
     updateSatellite(pov.altitude);
+    if (clouds) clouds.visible = pov.altitude > CLOUDS_MIN_ALTITUDE;
     var next = (pov.altitude < NEAR ? 'near ' : '') + (pov.altitude <= SEA_MAX_ALTITUDE[3] ? 'z3' : pov.altitude <= SEA_MAX_ALTITUDE[2] ? 'z2' : '');
     if (next !== zoomClasses) {
       zoomClasses = next;

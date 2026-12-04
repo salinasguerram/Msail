@@ -202,15 +202,28 @@ export function WindButton({ planet }: { planet: Planet }) {
   const { t } = useTranslation();
   const on = planet.wind.on;
   return (
-    <Pressable
-      accessibilityRole="switch"
-      accessibilityState={{ checked: on }}
-      onPress={planet.wind.toggle}
-      style={({ pressed }) => [styles.windButton, on && styles.windButtonOn, pressed && { opacity: 0.8 }]}
-    >
-      <Ionicons name="flag-outline" size={16} color={on ? '#fff' : colors.text} />
-      <Text style={[styles.windButtonText, on && { color: '#fff' }]}>{t('planet.wind.button')}</Text>
-    </Pressable>
+    <View style={{ alignItems: 'flex-end', gap: 6 }}>
+      <Pressable
+        accessibilityRole="switch"
+        accessibilityState={{ checked: on }}
+        onPress={planet.wind.toggle}
+        style={({ pressed }) => [styles.windButton, on && styles.windButtonOn, pressed && { opacity: 0.8 }]}
+      >
+        <Ionicons name="flag-outline" size={18} color={on ? '#fff' : colors.text} />
+        <Text style={[styles.windButtonText, on && { color: '#fff' }]}>{t('planet.wind.button')}</Text>
+      </Pressable>
+      {/* Escala de colores debajo del botón (como en el boceto): solo con el viento prendido. */}
+      {on ? (
+        <View style={{ alignItems: 'flex-end', gap: 3 }} accessibilityLabel={t('planet.wind.scale')}>
+          <Text style={styles.scaleText}>5 · 15 · 25 kn</Text>
+          <View style={styles.scaleBar}>
+            {WIND_SCALE.map((step) => (
+              <View key={step.knots} style={{ flex: 1, backgroundColor: step.color }} />
+            ))}
+          </View>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -374,16 +387,18 @@ const styles = StyleSheet.create({
   windButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 5,
+    gap: 8,
+    paddingHorizontal: spacing.md + 2,
+    paddingVertical: 8,
     borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
     backgroundColor: 'rgba(11,23,48,0.9)',
   },
+  scaleText: { color: colors.textMuted, fontSize: 11, fontWeight: '600', textShadowColor: 'rgba(5,11,24,0.95)', textShadowRadius: 6 },
+  scaleBar: { flexDirection: 'row', width: 110, height: 4, borderRadius: 2, overflow: 'hidden' },
   windButtonOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  windButtonText: { color: colors.text, fontWeight: '700', fontSize: 12 },
+  windButtonText: { color: colors.text, fontWeight: '700', fontSize: 14 },
   windBox: {
     gap: 4,
     paddingHorizontal: spacing.sm,

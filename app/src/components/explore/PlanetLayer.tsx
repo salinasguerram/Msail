@@ -12,7 +12,8 @@ import { usePlanetFocuses } from './planetFocus';
 import { useNavBarHeight } from './navBar';
 import { LayerChips, usePlanet, WindButton, WindControls, ZonePanel, type Planet } from '@/components/globe/PlanetExplorer';
 import { NotificationBell } from '@/components/NotificationBell';
-import { NewsCard, TodayFeed, useTodayFeed, type FeedItem } from '@/components/TodayFeed';
+import { RegattaOfWeek } from '@/components/RegattaOfWeek';
+import { TodayFeed, useTodayFeed, type FeedItem } from '@/components/TodayFeed';
 import { WeatherCard, WeatherChip } from '@/components/WeatherChip';
 import { onHomeReset } from '@/components/HomeLogo';
 import { useWideWeb, TOP_BAR_HEIGHT } from '@/components/TopBar';
@@ -193,8 +194,8 @@ function FreeArea({ planet, children }: { planet: Planet; children?: ReactNode }
 }
 
 /**
- * Celular (y web angosta), como el boceto de Miguel: arriba la marca (con MSailing y la campanita), la noticia del
- * momento y el clima de hoy; en el medio el planeta; abajo las capas o la zona elegida.
+ * Celular (y web angosta), como el boceto de Miguel: arriba la marca (con MSailing y la campanita), la regata de la
+ * semana y el clima de hoy; en el medio el planeta; abajo las capas o la zona elegida.
  */
 function CompactOverlay({
   planet,
@@ -229,7 +230,7 @@ function CompactOverlay({
             <NotificationBell />
           </View>
         </View>
-        {feed?.length ? <NewsCard items={feed} /> : null}
+        <RegattaOfWeek news={feed} />
         <WeatherCard fallback={planet.home} />
       </View>
 

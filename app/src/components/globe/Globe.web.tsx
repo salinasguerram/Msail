@@ -6,6 +6,7 @@ import { colors } from '@/theme';
 
 import { globeHtml } from './globeHtml';
 import type { FromGlobe, GlobeProps, ToGlobe } from './types';
+import { GLOBE_ASSETS } from './assets';
 import { SATELLITE } from './satellite';
 import { onGlobeZoom } from './zoom';
 
@@ -15,7 +16,7 @@ export function Globe({ points, layers, selected, wind, home, focus, reset, view
   const iframe = useRef<HTMLIFrameElement | null>(null);
   // Sube cada vez que la página avisa que está lista (también después de recargarse): ahí se le manda todo.
   const [ready, setReady] = useState(0);
-  const html = useMemo(() => globeHtml({ background: colors.background, language: i18n.language, satellite: SATELLITE }), [i18n.language]);
+  const html = useMemo(() => globeHtml({ background: colors.background, language: i18n.language, satellite: SATELLITE, assets: GLOBE_ASSETS }), [i18n.language]);
   const callbacks = useRef({ onTap, onCountry });
   useEffect(() => {
     callbacks.current = { onTap, onCountry };
