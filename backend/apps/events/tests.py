@@ -107,6 +107,23 @@ class LiveStreamTests(CalendarTestCase):
             self.live.clean()
 
 
+class LiveTrackingTests(CalendarTestCase):
+    def test_button_only_when_link_is_loaded(self):
+        url = "https://yb.tl/sydneyhobart2026"
+        Event.objects.filter(pk=self.soon.pk).update(live_tracking_url=url)
+        rows = {e["name"]: e["live_tracking"] for e in self.client.get("/api/events/").data["results"]}
+        self.assertEqual(rows["Pronto"], url)
+        self.assertIsNone(rows["En curso"])
+        self.assertEqual(self.client.get(f"/api/events/{self.soon.slug}/").data["live_tracking"], url)
+
+    def test_only_secure_links(self):
+        self.live.live_tracking_url = "http://yb.tl/race"
+        with self.assertRaises(ValidationError):
+            self.live.clean()
+        self.live.live_tracking_url = "https://racesense.vakaros.com/race/123"
+        self.live.clean()
+
+
 class EventModelTests(TestCase):
     @classmethod
     def setUpTestData(cls):

@@ -8,6 +8,7 @@ import { getRaceTrack, type EventDetail, type RaceTrack } from '@/api/events';
 import { getArea, type AreaForecast } from '@/api/weather';
 import { WIND_SCALE } from '@/components/globe/globeHtml';
 import { colors, fonts, radius, spacing } from '@/theme';
+import { trackingProvider } from '@/utils/tracking';
 
 import { SeaMap } from './SeaMap';
 import type { SeaMapBoat, SeaMapMode, SeaMapWindCell } from './types';
@@ -215,7 +216,9 @@ export function EventWaters({ event }: { event: EventDetail }) {
         {mode === 'fleet' && firstTrack === null ? (
           <View style={styles.notice}>
             <Ionicons name="boat-outline" size={26} color={colors.textMuted} />
-            <Text style={styles.noticeText}>{t('waters.noFleet')}</Text>
+            <Text style={styles.noticeText}>
+              {event.live_tracking ? t('waters.trackingHere', { provider: trackingProvider(event.live_tracking) }) : t('waters.noFleet')}
+            </Text>
           </View>
         ) : null}
 

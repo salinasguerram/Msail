@@ -113,6 +113,13 @@ class Event(Located):
         help_text=_("Link de la transmisión en YouTube. Mientras esté cargado, en Eventos aparece el botón «En vivo» "
                     "para verla: borralo cuando termine la transmisión."),
     )
+    live_tracking_url = models.URLField(
+        _("seguimiento en vivo (GPS de la flota)"),
+        blank=True,
+        help_text=_("Link del seguimiento oficial de la regata (YB Races, Vakaros RaceSense, TracTrac, Kattack...). "
+                    "Mientras esté cargado, en Eventos aparece el botón «Tracking» para ver la flota en el mapa: "
+                    "podés dejarlo después de la regata si el sitio guarda la repetición."),
+    )
     results_url = models.URLField(
         _("resultados oficiales"), blank=True, help_text=_("Link a la clasificación completa en el sitio del organizador.")
     )
@@ -180,6 +187,11 @@ class Event(Located):
         return self.live_stream_url or None
 
     @property
+    def live_tracking(self):
+        """Link del tracker de la flota: el botón «Tracking» se muestra mientras el equipo lo tenga cargado en el panel."""
+        return self.live_tracking_url or None
+
+    @property
     def organizer(self):
         return self.organizer_club.name if self.organizer_club_id else self.organizer_name
 
@@ -220,6 +232,8 @@ class Event(Located):
             self.cover.seek(0)
         if self.live_stream_url and not is_youtube_url(self.live_stream_url):
             raise ValidationError({"live_stream_url": _("Pegá un link de YouTube (youtube.com o youtu.be).")})
+        if self.live_tracking_url and not self.live_tracking_url.lower().startswith("https://"):
+            raise ValidationError({"live_tracking_url": _("Pegá el link seguro del seguimiento (empieza con https://).")})
         if self.end_date and self.start_date and self.end_date < self.start_date:
             raise ValidationError({"end_date": _("La fecha de fin no puede ser anterior al inicio.")})
         if self.region_id and self.country_id and self.region.country_id != self.country_id:

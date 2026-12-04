@@ -20,6 +20,8 @@ class EventListSerializer(serializers.ModelSerializer):
     status = serializers.CharField(read_only=True)
     # Transmisión en YouTube: mientras el equipo la tenga cargada en el panel.
     live_stream = serializers.URLField(read_only=True)
+    # Seguimiento de la flota (YB Races, Vakaros...): mientras el equipo lo tenga cargado en el panel.
+    live_tracking = serializers.URLField(read_only=True)
     # Foto de la tarjeta: la portada cargada o, si no hay, la primera foto de la galería.
     cover = serializers.SerializerMethodField()
 
@@ -33,6 +35,7 @@ class EventListSerializer(serializers.ModelSerializer):
             "event_type",
             "status",
             "live_stream",
+            "live_tracking",
             "start_date",
             "end_date",
             "country",

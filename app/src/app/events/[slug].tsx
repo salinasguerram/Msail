@@ -19,6 +19,7 @@ import { Screen } from '@/components/Screen';
 import { EventWaters } from '@/components/seamap/EventWaters';
 import { colors, radius, spacing, typography } from '@/theme';
 import { goBack } from '@/utils/navigation';
+import { trackingProvider } from '@/utils/tracking';
 import { DemoNotice } from '@/components/DemoNotice';
 
 const parseDate = (value: string) => new Date(`${value}T12:00:00`);
@@ -112,6 +113,14 @@ export default function EventScreen() {
     (line, index, all): line is string => !!line && all.findIndex((other) => other?.toLowerCase() === line.toLowerCase()) === index,
   );
 
+  // Seguimiento oficial de la flota (YB Races, Vakaros...), cargado por el equipo en el panel.
+  const trackingButton = event.live_tracking ? (
+    <Button
+      title={t('waters.openTracking', { provider: trackingProvider(event.live_tracking) })}
+      onPress={() => Linking.openURL(event.live_tracking!)}
+    />
+  ) : null;
+
   return (
     <Screen>
       {event.is_demo ? <DemoNotice text={t('ranking.demoEvent')} /> : null}
@@ -193,6 +202,12 @@ export default function EventScreen() {
         <Card style={{ gap: spacing.sm }}>
           <Text style={typography.label}>{t('waters.section')}</Text>
           <EventWaters event={event} />
+          {trackingButton}
+        </Card>
+      ) : event.live_tracking ? (
+        <Card style={{ gap: spacing.sm }}>
+          <Text style={typography.label}>{t('waters.section')}</Text>
+          {trackingButton}
         </Card>
       ) : null}
 

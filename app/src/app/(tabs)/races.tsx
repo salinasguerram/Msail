@@ -18,6 +18,7 @@ import { colors, fonts, radius, spacing, typography } from '@/theme';
 import { setPlanetFocus } from '@/components/explore/planetFocus';
 import { RegattaArt } from '@/components/HomeCards';
 import { getArea } from '@/api/weather';
+import { trackingProvider } from '@/utils/tracking';
 import type { FieldCell } from '@/components/globe/types';
 
 // Las pasadas van en la pestaña Resultados.
@@ -498,6 +499,23 @@ function LiveStreamButton({ event }: { event: EventSummary }) {
   );
 }
 
+/** «TRACKING»: abre el seguimiento de la flota (YB Races, Vakaros...) cargado en el panel, sin entrar al evento. */
+function TrackingButton({ event }: { event: EventSummary }) {
+  const { t } = useTranslation();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={t('calendar.watchTracking', { name: event.name, provider: trackingProvider(event.live_tracking!) })}
+      hitSlop={6}
+      onPress={() => Linking.openURL(event.live_tracking!)}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.liveStream, styles.tracking, (pressed || hovered) && { opacity: 0.85 }]}
+    >
+      <Ionicons name="navigate" size={10} color={colors.background} />
+      <Text style={[styles.liveStreamText, styles.trackingText]}>{t('calendar.trackingBadge')}</Text>
+    </Pressable>
+  );
+}
+
 /** Tarjeta grande con la foto del evento, el nombre, el lugar y "Ver evento". */
 function HeroEvent({ event }: { event: EventSummary }) {
   const { t } = useTranslation();
@@ -518,13 +536,16 @@ function HeroEvent({ event }: { event: EventSummary }) {
       )}
       <View style={styles.heroShade} />
       <View style={styles.heroBody}>
-        {event.live_stream ? (
-          <View style={{ alignSelf: 'flex-start' }}>
-            <LiveStreamButton event={event} />
-          </View>
-        ) : event.status === 'live' ? (
-          <View style={[styles.liveBadge, { alignSelf: 'flex-start' }]}>
-            <Text style={styles.liveText}>{t('calendar.liveBadge')}</Text>
+        {event.live_stream || event.live_tracking || event.status === 'live' ? (
+          <View style={styles.heroBadges}>
+            {event.live_stream ? (
+              <LiveStreamButton event={event} />
+            ) : event.status === 'live' ? (
+              <View style={styles.liveBadge}>
+                <Text style={styles.liveText}>{t('calendar.liveBadge')}</Text>
+              </View>
+            ) : null}
+            {event.live_tracking ? <TrackingButton event={event} /> : null}
           </View>
         ) : null}
         <View style={styles.heroTitleRow}>
@@ -590,6 +611,8 @@ function EventRow({ event, classLabel }: { event: EventSummary; classLabel: (slu
         )}
         {/* Transmisión en YouTube cargada en el panel: se abre sin entrar al evento. */}
         {event.live_stream ? <LiveStreamButton event={event} /> : null}
+        {/* Seguimiento de la flota (YB Races, Vakaros...) cargado en el panel. */}
+        {event.live_tracking ? <TrackingButton event={event} /> : null}
       </View>
       <View style={{ flex: 1, gap: 4 }}>
         <View style={styles.titleRow}>
@@ -725,6 +748,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     backgroundColor: colors.live,
   },
+  // Entra en la columna de la fecha (72 px), como «EN VIVO».
+  tracking: { backgroundColor: '#2fd4e0', gap: 3, paddingHorizontal: 4 },
+  trackingText: { color: colors.background, fontSize: 9, letterSpacing: 0.3 },
+  heroBadges: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: spacing.xs },
   liveStreamText: { color: '#fff', fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   thumbWrap: { width: 72, gap: 4, alignItems: 'center' },
   thumb: { width: 72, height: 56, borderRadius: radius.sm },
