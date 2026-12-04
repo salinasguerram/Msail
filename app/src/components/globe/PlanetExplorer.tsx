@@ -212,17 +212,6 @@ export function WindButton({ planet }: { planet: Planet }) {
         <Ionicons name="flag-outline" size={18} color={on ? '#fff' : colors.text} />
         <Text style={[styles.windButtonText, on && { color: '#fff' }]}>{t('planet.wind.button')}</Text>
       </Pressable>
-      {/* Escala de colores debajo del botón (como en el boceto): solo con el viento prendido. */}
-      {on ? (
-        <View style={{ alignItems: 'flex-end', gap: 3 }} accessibilityLabel={t('planet.wind.scale')}>
-          <Text style={styles.scaleText}>5 · 15 · 25 kn</Text>
-          <View style={styles.scaleBar}>
-            {WIND_SCALE.map((step) => (
-              <View key={step.knots} style={{ flex: 1, backgroundColor: step.color }} />
-            ))}
-          </View>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -395,8 +384,6 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
     backgroundColor: 'rgba(11,23,48,0.9)',
   },
-  scaleText: { color: colors.textMuted, fontSize: 11, fontWeight: '600', textShadowColor: 'rgba(5,11,24,0.95)', textShadowRadius: 6 },
-  scaleBar: { flexDirection: 'row', width: 110, height: 4, borderRadius: 2, overflow: 'hidden' },
   windButtonOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   windButtonText: { color: colors.text, fontWeight: '700', fontSize: 14 },
   windBox: {

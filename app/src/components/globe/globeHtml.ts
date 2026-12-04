@@ -126,8 +126,8 @@ export function globeHtml({
     font: 10px system-ui, sans-serif; color: rgba(255,255,255,.75); text-shadow: 0 1px 3px rgba(0,0,0,.9); }
   body.satellite #satellite-credit { display: block; }
   /* Crédito de las texturas del planeta (CC BY 4.0): de lejos, en la misma esquina. */
-  #texture-credit { position: fixed; left: 8px; bottom: 6px; z-index: 5; display: none; pointer-events: none;
-    font: 9px system-ui, sans-serif; color: rgba(255,255,255,.45); text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+  #texture-credit { position: fixed; right: 8px; bottom: 4px; z-index: 5; display: none; pointer-events: none;
+    font: 8px system-ui, sans-serif; color: rgba(255,255,255,.3); text-shadow: 0 1px 3px rgba(0,0,0,.9); }
   body.textures:not(.satellite) #texture-credit { display: block; }
   .country-label { transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; color: #fff;
     font-size: 15px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; padding: 4px 12px; border-radius: 999px;
@@ -454,7 +454,7 @@ export function globeHtml({
     globe.scene().traverse(function (o) { if (!mesh && o.material === mat) mesh = o; });
     if (!mesh || !mesh.geometry) return;
     texture(ASSETS + '/textures/clouds.jpg', Texture, null, function (t) {
-      var cloudMat = new mat.constructor({ color: new Color('#ffffff'), alphaMap: t, transparent: true, opacity: 0.85, depthWrite: false });
+      var cloudMat = new mat.constructor({ color: new Color('#ffffff'), alphaMap: t, transparent: true, opacity: 0.3, depthWrite: false });
       var r = globe.getGlobeRadius() * 1.008;
       clouds = new mesh.constructor(new mesh.geometry.constructor(r, 64, 64), cloudMat);
       clouds.visible = globe.pointOfView().altitude > CLOUDS_MIN_ALTITUDE;

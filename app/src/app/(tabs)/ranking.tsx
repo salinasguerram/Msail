@@ -375,7 +375,7 @@ function Podium({ entries }: { entries: RankingEntry[] }) {
             style={[styles.podiumSlot, !first && { marginTop: spacing.xl }]}
           >
             <View style={[styles.podiumCard, { borderColor: medal }, first && styles.podiumCardFirst]}>
-              <View style={[styles.photo, { height: first ? 132 : 112 }]}>
+              <View style={[styles.photo, { height: first ? 96 : 80 }]}>
                 {entry.sailor?.avatar ? (
                   <Image source={{ uri: entry.sailor.avatar }} style={StyleSheet.absoluteFill} resizeMode="cover" />
                 ) : (
@@ -411,7 +411,7 @@ function Row({ entry, open, onToggle }: { entry: RankingEntry; open: boolean; on
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onToggle} style={styles.rowMain}>
         <Text style={styles.rank}>{entry.rank}</Text>
         <Movement entry={entry} />
-        <Avatar uri={entry.sailor?.avatar ?? null} initials={initials(entry.name)} size={36} />
+        <Avatar uri={entry.sailor?.avatar ?? null} initials={initials(entry.name)} size={32} />
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text style={styles.rowName} numberOfLines={1}>
             {entry.name}
@@ -479,7 +479,7 @@ function Movement({ entry }: { entry: RankingEntry }) {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  title: { flex: 1, color: colors.text, fontFamily: fonts.display, fontSize: 28 },
+  title: { flex: 1, color: colors.text, fontFamily: fonts.display, fontSize: 22 },
   demoBadge: {
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,
@@ -491,8 +491,8 @@ const styles = StyleSheet.create({
   demoBadgeText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   controls: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, zIndex: 20 },
   filterButton: {
-    width: 48,
-    height: 46,
+    width: 42,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.md,
@@ -504,14 +504,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    minHeight: 46,
+    minHeight: 40,
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  dropText: { flex: 1, color: colors.text, fontFamily: fonts.heading, fontSize: 17 },
+  dropText: { flex: 1, color: colors.text, fontFamily: fonts.semibold, fontSize: 14 },
   dropMenu: {
     position: 'absolute',
     top: '100%',
@@ -528,11 +528,11 @@ const styles = StyleSheet.create({
   },
   dropOption: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.sm },
   dropOptionActive: { backgroundColor: colors.primary },
-  dropOptionText: { flex: 1, color: colors.text, fontFamily: fonts.semibold, fontSize: 15 },
+  dropOptionText: { flex: 1, color: colors.text, fontFamily: fonts.semibold, fontSize: 14 },
   segment: { flexDirection: 'row', padding: 4, gap: 4, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-  segmentItem: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
+  segmentItem: { flex: 1, minHeight: 34, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
   segmentActive: { backgroundColor: colors.primary },
-  segmentText: { color: colors.textMuted, fontFamily: fonts.semibold, fontSize: 15 },
+  segmentText: { color: colors.textMuted, fontFamily: fonts.semibold, fontSize: 13 },
   pills: { gap: spacing.sm },
   pill: {
     paddingHorizontal: spacing.md,
@@ -555,38 +555,38 @@ const styles = StyleSheet.create({
   podiumCard: { borderRadius: radius.md, borderWidth: 2, backgroundColor: colors.surface, overflow: 'hidden' },
   podiumCardFirst: { shadowColor: '#f5c542', shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
   photo: { backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
-  photoInitials: { fontFamily: fonts.display, fontSize: 34 },
+  photoInitials: { fontFamily: fonts.display, fontSize: 24 },
   rankBadge: {
     position: 'absolute',
     top: 6,
     left: 6,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
     borderColor: 'rgba(5,11,24,0.6)',
   },
-  rankBadgeText: { color: colors.background, fontFamily: fonts.display, fontSize: 15 },
-  stars: { position: 'absolute', top: 6, right: 8, fontSize: 14, letterSpacing: 1, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 },
+  rankBadgeText: { color: colors.background, fontFamily: fonts.display, fontSize: 12 },
+  stars: { position: 'absolute', top: 6, right: 8, fontSize: 11, letterSpacing: 1, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 },
   podiumInfo: { paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, gap: 4, alignItems: 'center' },
-  podiumName: { color: colors.text, fontFamily: fonts.heading, fontSize: 14, textAlign: 'center' },
+  podiumName: { color: colors.text, fontFamily: fonts.semibold, fontSize: 12, textAlign: 'center' },
   podiumDivider: { alignSelf: 'stretch', height: 1, backgroundColor: colors.border, marginVertical: 2 },
-  podiumPoints: { color: colors.text, fontFamily: fonts.display, fontSize: 18 },
-  ptsUnit: { color: colors.textMuted, fontFamily: fonts.semibold, fontSize: 12 },
+  podiumPoints: { color: colors.text, fontFamily: fonts.heading, fontSize: 14 },
+  ptsUnit: { color: colors.textMuted, fontFamily: fonts.semibold, fontSize: 11 },
   // Tabla del 4º para abajo.
   tableHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, marginTop: spacing.sm },
-  headText: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
+  headText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   table: { gap: spacing.sm },
   row: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: 'hidden' },
   rowMain: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md },
-  rank: { width: 26, color: colors.text, fontFamily: fonts.display, fontSize: 18, textAlign: 'center' },
+  rank: { width: 26, color: colors.text, fontFamily: fonts.heading, fontSize: 15, textAlign: 'center' },
   moveBox: { width: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 1 },
   moveText: { fontSize: 12, fontWeight: '700' },
   move: { width: 34, fontSize: 11, fontWeight: '700', textAlign: 'center' },
-  rowName: { color: colors.text, fontFamily: fonts.semibold, fontSize: 15 },
-  points: { color: colors.text, fontFamily: fonts.heading, fontSize: 16 },
+  rowName: { color: colors.text, fontFamily: fonts.semibold, fontSize: 14 },
+  points: { color: colors.text, fontFamily: fonts.semibold, fontSize: 14 },
   details: { borderTopWidth: 1, borderTopColor: colors.border, padding: spacing.md, gap: spacing.sm },
   result: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   resultPoints: { color: colors.text, fontFamily: fonts.semibold, fontSize: 14 },

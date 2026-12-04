@@ -130,7 +130,7 @@ export function RegattaOfWeek({ news }: { news?: FeedItem[] | null }) {
         ) : null}
       </View>
       <View style={styles.chevron}>
-        <Ionicons name="chevron-forward" size={26} color="#fff" />
+        <Ionicons name="chevron-forward" size={22} color="#fff" />
       </View>
     </Pressable>
   );
@@ -138,7 +138,7 @@ export function RegattaOfWeek({ news }: { news?: FeedItem[] | null }) {
 
 const styles = StyleSheet.create({
   card: {
-    height: 118,
+    height: 96,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: 'rgba(120,160,230,0.35)',
@@ -150,10 +150,10 @@ const styles = StyleSheet.create({
   shadeLeft: { position: 'absolute', top: 0, bottom: 0, left: 0, right: '45%', backgroundColor: 'rgba(5,11,24,0.78)' },
   shadeMid: { position: 'absolute', top: 0, bottom: 0, left: '55%', right: '20%', backgroundColor: 'rgba(5,11,24,0.4)' },
   body: { flex: 1, paddingHorizontal: spacing.lg, gap: 2 },
-  kicker: { color: '#c9d6ee', fontSize: 11, fontWeight: '700', letterSpacing: 1.6 },
-  title: { color: '#fff', fontFamily: fonts.display, fontSize: 22, textTransform: 'uppercase', letterSpacing: 0.5, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 6 },
-  newsTitle: { fontFamily: fonts.heading, fontSize: 17, textTransform: 'none', letterSpacing: 0 },
-  subtitle: { color: '#d5deef', fontSize: 13 },
+  kicker: { color: '#c9d6ee', fontSize: 10, fontWeight: '700', letterSpacing: 1.4 },
+  title: { color: '#fff', fontFamily: fonts.heading, fontSize: 16, textTransform: 'uppercase', letterSpacing: 0.3, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 6 },
+  newsTitle: { fontSize: 15, textTransform: 'none', letterSpacing: 0 },
+  subtitle: { color: '#d5deef', fontSize: 12 },
   dots: { flexDirection: 'row', gap: 5, marginTop: spacing.xs },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.35)' },
   dotActive: { width: 16, backgroundColor: colors.primary },
