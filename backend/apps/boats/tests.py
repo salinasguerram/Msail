@@ -168,3 +168,61 @@ class BoatHistoryTests(BoatTestCase):
         SailorProfile.objects.filter(user=self.owner).update(is_public=False)
         self.client.force_authenticate(self.stranger)
         self.assertEqual(self.client.get(f"/api/boats/{boat_id}/").data["history"], [])
+
+
+class BoatAisTests(BoatTestCase):
+    """MMSI y posición AIS (MyShipTracking, con la API simulada)."""
+
+    def fake_response(self, data):
+        from unittest import mock
+
+        response = mock.Mock(content=b"{}")
+        response.json.return_value = {"status": "success", "data": data}
+        return response
+
+    def test_mmsi_is_validated_and_unique(self):
+        boat_id = self.create_boat().data["id"]
+        bad = self.client.patch(f"/api/boats/{boat_id}/", {"mmsi": "12345"}, format="json")
+        self.assertEqual(bad.status_code, 400)
+        self.assertIn("mmsi", bad.data)
+        self.assertEqual(self.client.patch(f"/api/boats/{boat_id}/", {"mmsi": "725000123"}, format="json").status_code, 200)
+        # Otro usuario no puede cargar el mismo MMSI en su barco.
+        self.client.force_authenticate(self.stranger)
+        taken = self.create_boat(name="Otro", mmsi="725000123")
+        self.assertEqual(taken.status_code, 400)
+        self.assertIn("mmsi", taken.data)
+
+    def test_position_visibility_and_refresh(self):
+        from unittest import mock
+
+        from django.test import override_settings
+
+        boat_id = self.create_boat().data["id"]
+        self.client.patch(f"/api/boats/{boat_id}/", {"mmsi": "725000123"}, format="json")
+        data = {"lat": -33.03, "lng": -71.63, "speed": 6.2, "course": 210, "received": "2026-12-04T22:47:28Z"}
+        with override_settings(MYSHIPTRACKING_API_KEY="test"), mock.patch(
+            "apps.boats.ais.requests.get", return_value=self.fake_response(data)
+        ) as get:
+            first = self.client.get(f"/api/boats/{boat_id}/position/").data
+            self.client.get(f"/api/boats/{boat_id}/position/")  # dentro de los 5 minutos: no se vuelve a pedir
+        self.assertEqual(get.call_count, 1)
+        self.assertEqual(get.call_args.kwargs["params"]["mmsi"], "725000123")
+        self.assertEqual(first["position"]["lat"], -33.03)
+        self.assertEqual(first["position"]["speed"], 6.2)
+        self.assertIn("marinetraffic", first["links"])
+
+        # Otro usuario: no ve ni la posición ni el MMSI hasta que el dueño la comparte.
+        self.client.force_authenticate(self.stranger)
+        self.assertIsNone(self.client.get(f"/api/boats/{boat_id}/position/").data["position"])
+        self.assertEqual(self.client.get(f"/api/boats/{boat_id}/").data["mmsi"], "")
+        Boat.objects.filter(pk=boat_id).update(share_position=True)
+        self.assertEqual(self.client.get(f"/api/boats/{boat_id}/position/").data["position"]["lng"], -71.63)
+
+    def test_without_api_key_only_links(self):
+        boat_id = self.create_boat().data["id"]
+        self.client.patch(f"/api/boats/{boat_id}/", {"mmsi": "725000123"}, format="json")
+        with self.settings(MYSHIPTRACKING_API_KEY=""):
+            data = self.client.get(f"/api/boats/{boat_id}/position/").data
+        self.assertFalse(data["enabled"])
+        self.assertIsNone(data["position"])
+        self.assertEqual(data["links"]["vesselfinder"], "https://www.vesselfinder.com/vessels/details/725000123")

@@ -293,6 +293,9 @@ FRONTEND_URL = env("FRONTEND_URL", "http://localhost:8081")
 # Tareas programadas de Vercel (apps/core/cron.py): Vercel manda este secreto al llamarlas.
 CRON_SECRET = env("CRON_SECRET")
 
+# Posición AIS de los barcos (apps/boats/ais.py): clave de la API de MyShipTracking. Sin clave, solo links públicos.
+MYSHIPTRACKING_API_KEY = env("MYSHIPTRACKING_API_KEY")
+
 # Email de contacto que aparece en la política de privacidad y los términos.
 LEGAL_CONTACT_EMAIL = env("LEGAL_CONTACT_EMAIL", "contacto@msailleague.com")
 

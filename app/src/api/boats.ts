@@ -53,6 +53,10 @@ export type Boat = BoatSummary & {
   displacement_kg: number | null;
   rating: string;
   description: string;
+  /** Número AIS del barco (9 cifras). Vacío si no hay o si quien mira no puede ver la posición. */
+  mmsi: string;
+  /** Si los demás pueden ver la posición AIS (si no, solo el dueño y la tripulación). */
+  share_position: boolean;
   photos: Photo[];
   crew: CrewMember[];
   history: BoatHistoryEntry[];
@@ -78,8 +82,21 @@ export type BoatInput = Partial<
     | 'home_port'
     | 'description'
     | 'is_public'
+    | 'mmsi'
+    | 'share_position'
   >
 >;
+
+export type BoatPosition = {
+  mmsi: string;
+  /** MSAIL tiene el servicio de AIS activado (si no, solo los links públicos). */
+  enabled: boolean;
+  position: { lat: number; lng: number; speed: number | null; course: number | null; received: string | null } | null;
+  links: { marinetraffic: string; vesselfinder: string } | null;
+};
+
+/** Última posición AIS del barco (se actualiza al pedirla, como mucho cada 5 minutos). */
+export const getBoatPosition = (id: number) => api<BoatPosition>(`/boats/${id}/position/`);
 
 export const getMyBoats = () => api<BoatSummary[]>('/boats/mine/');
 export const getBoat = (id: number) => api<Boat>(`/boats/${id}/`);

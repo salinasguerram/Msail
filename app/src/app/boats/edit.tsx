@@ -32,6 +32,7 @@ type Form = {
   rating: string;
   home_port: string;
   description: string;
+  mmsi: string;
 };
 
 const EMPTY: Form = {
@@ -49,6 +50,7 @@ const EMPTY: Form = {
   rating: '',
   home_port: '',
   description: '',
+  mmsi: '',
 };
 
 const DECIMALS = ['length_m', 'beam_m', 'draft_m'] as const;
@@ -67,6 +69,7 @@ function BoatFormScreen() {
   const [form, setForm] = useState<Form>(EMPTY);
   const [boatClass, setBoatClass] = useState<string | null>(null);
   const [isPublic, setIsPublic] = useState(true);
+  const [sharePosition, setSharePosition] = useState(false);
   const [loaded, setLoaded] = useState(!id);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -88,6 +91,7 @@ function BoatFormScreen() {
         setForm(next);
         setBoatClass(boat.boat_class);
         setIsPublic(boat.is_public);
+        setSharePosition(boat.share_position);
         setLoaded(true);
       })
       .catch(setApiError);
@@ -108,6 +112,7 @@ function BoatFormScreen() {
     beam_m: numberError('beam_m'),
     draft_m: numberError('draft_m'),
     displacement_kg: numberError('displacement_kg'),
+    mmsi: (submitted && form.mmsi.trim() !== '' && !/^[2-7]\d{8}$/.test(form.mmsi.trim()) ? t('boats.mmsiInvalid') : undefined) ?? fieldError(apiError, 'mmsi'),
   };
 
   async function save() {
@@ -116,7 +121,8 @@ function BoatFormScreen() {
     const localInvalid =
       !form.name.trim() ||
       DECIMALS.some((k) => !isNumber(form[k].trim())) ||
-      INTEGERS.some((k) => form[k].trim() !== '' && !/^\d+$/.test(form[k].trim()));
+      INTEGERS.some((k) => form[k].trim() !== '' && !/^\d+$/.test(form[k].trim())) ||
+      (form.mmsi.trim() !== '' && !/^[2-7]\d{8}$/.test(form.mmsi.trim()));
     if (localInvalid) return;
 
     const decimal = (v: string) => (v.trim() ? v.trim().replace(',', '.') : null);
@@ -138,6 +144,8 @@ function BoatFormScreen() {
       home_port: form.home_port.trim(),
       description: form.description.trim(),
       is_public: isPublic,
+      mmsi: form.mmsi.trim(),
+      share_position: sharePosition,
     };
     setSaving(true);
     try {
@@ -266,6 +274,22 @@ function BoatFormScreen() {
       <Card>
         <ToggleRow label={t('boats.isPublic')} hint={t('boats.isPublicHint')} value={isPublic} onChange={setIsPublic} />
       </Card>
+
+      {/* AIS: con el MMSI, MSAIL muestra la última posición del barco. */}
+      <FormSection label={t('boats.aisTitle')}>
+        <TextField
+          label={t('boats.mmsi')}
+          value={form.mmsi}
+          onChangeText={(v) => set('mmsi')(v.replace(/\D/g, '').slice(0, 9))}
+          keyboardType="number-pad"
+          placeholder="725000000"
+          error={errors.mmsi}
+        />
+        <Text style={{ color: colors.textMuted, fontSize: 12 }}>{t('boats.mmsiHint')}</Text>
+        <Card>
+          <ToggleRow label={t('boats.sharePosition')} hint={t('boats.sharePositionHint')} value={sharePosition} onChange={setSharePosition} />
+        </Card>
+      </FormSection>
 
       {apiError && !hasFieldError ? <Text style={{ color: colors.danger }}>{errorMessage(apiError, t)}</Text> : null}
       <Button title={t('boats.save')} onPress={save} loading={saving} />

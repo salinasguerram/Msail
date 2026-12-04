@@ -77,6 +77,16 @@ class BoatHistorySerializer(serializers.ModelSerializer):
         return {"user_id": user.id, "name": user.get_full_name() or user.email.split("@")[0]}
 
 
+def can_see_position(request, boat):
+    """La posición AIS la ven el dueño y la tripulación actual; los demás, solo si el dueño la comparte."""
+    if boat.share_position:
+        return True
+    user = getattr(request, "user", None)
+    if not user or not user.is_authenticated:
+        return False
+    return boat.owner_id == user.id or boat.crew.filter(user=user, is_active=True).exists()
+
+
 class BoatSummarySerializer(serializers.ModelSerializer):
     boat_class = serializers.SlugRelatedField(slug_field="slug", read_only=True)
     country = serializers.CharField(source="country.iso_code", read_only=True, default=None)
@@ -137,6 +147,8 @@ class BoatSerializer(serializers.ModelSerializer):
             "home_club_id",
             "description",
             "is_public",
+            "mmsi",
+            "share_position",
             "cover",
             "photos",
             "crew",
@@ -146,7 +158,21 @@ class BoatSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         run_model_clean(Boat, attrs, self.instance)
+        mmsi = attrs.get("mmsi")
+        if mmsi:
+            taken = Boat.objects.filter(mmsi=mmsi)
+            if self.instance:
+                taken = taken.exclude(pk=self.instance.pk)
+            if taken.exists():
+                raise serializers.ValidationError({"mmsi": [_("Ese MMSI ya está cargado en otra embarcación.")]})
         return attrs
+
+    def to_representation(self, boat):
+        data = super().to_representation(boat)
+        # El MMSI dice dónde encontrar el barco: solo lo ven quienes pueden ver su posición.
+        if not can_see_position(self.context.get("request"), boat):
+            data["mmsi"] = ""
+        return data
 
     def get_cover(self, boat):
         return cover_url(boat, self.context.get("request"))

@@ -129,6 +129,8 @@ export function globeHtml({
   #texture-credit { position: fixed; right: 8px; bottom: 4px; z-index: 5; display: none; pointer-events: none;
     font: 8px system-ui, sans-serif; color: rgba(255,255,255,.3); text-shadow: 0 1px 3px rgba(0,0,0,.9); }
   body.textures:not(.satellite) #texture-credit { display: block; }
+  #texture-credit .clouds-credit { display: none; }
+  body.live-clouds #texture-credit .clouds-credit { display: inline; }
   .country-label { transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; color: #fff;
     font-size: 15px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; padding: 4px 12px; border-radius: 999px;
     background: rgba(5,11,24,.55); border: 1px solid rgba(156,200,255,.55); box-shadow: 0 4px 16px rgba(0,0,0,.45);
@@ -155,7 +157,7 @@ export function globeHtml({
 <div id="loading">…</div>
 <div id="globe"></div>
 <div id="satellite-credit"></div>
-<div id="texture-credit">Texturas: Solar System Scope (CC BY 4.0) · NASA</div>
+<div id="texture-credit">Texturas: Solar System Scope (CC BY 4.0) · NASA<span class="clouds-credit"> · Nubes: contains modified EUMETSAT data</span></div>
 <script src="${GLOBE_GL}"></script>
 <script>
 (function () {
@@ -421,7 +423,11 @@ export function globeHtml({
   var ASSETS = ${JSON.stringify(assets)};
   var clouds = null;
   var CLOUDS_MIN_ALTITUDE = 1.1; // de cerca se esconden: taparían la imagen satelital
-  function texture(url, Texture, colorSpace, done) {
+  // Nubes reales: el mapa de nubes de los satélites de EUMETSAT que Live Cloud Maps (dominio público) arma cada
+  // 3 horas. Si no carga, quedan las nubes fijas de app/public/textures.
+  var LIVE_CLOUDS = 'https://clouds.matteason.co.uk/images/2048x1024/clouds.jpg';
+  var CLOUDS_REFRESH_MS = 3 * 60 * 60 * 1000;
+  function texture(url, Texture, colorSpace, done, failed) {
     var img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = function () {
@@ -430,6 +436,7 @@ export function globeHtml({
       t.needsUpdate = true;
       done(t);
     };
+    if (failed) img.onerror = failed;
     img.src = url;
   }
   function makeRealistic(tries) {
@@ -453,17 +460,30 @@ export function globeHtml({
     var mesh = null;
     globe.scene().traverse(function (o) { if (!mesh && o.material === mat) mesh = o; });
     if (!mesh || !mesh.geometry) return;
-    texture(ASSETS + '/textures/clouds.jpg', Texture, null, function (t) {
+    function showClouds(t, live) {
+      document.body.classList.toggle('live-clouds', live);
+      if (clouds) {
+        var old = clouds.material.alphaMap;
+        clouds.material.alphaMap = t;
+        clouds.material.needsUpdate = true;
+        if (old) old.dispose();
+        return;
+      }
       var cloudMat = new mat.constructor({ color: new Color('#ffffff'), alphaMap: t, transparent: true, opacity: 0.3, depthWrite: false });
       var r = globe.getGlobeRadius() * 1.008;
       clouds = new mesh.constructor(new mesh.geometry.constructor(r, 64, 64), cloudMat);
       clouds.visible = globe.pointOfView().altitude > CLOUDS_MIN_ALTITUDE;
-      globe.scene().add(clouds);
-      (function spin() {
-        if (clouds) clouds.rotation.y += 0.00008;
-        requestAnimationFrame(spin);
-      })();
-    });
+      // Mismo lugar y giro que el planeta: las nubes reales tienen que caer sobre su país (no giran solas).
+      clouds.rotation.copy(mesh.rotation);
+      (mesh.parent || globe.scene()).add(clouds);
+    }
+    function loadClouds() {
+      texture(LIVE_CLOUDS + '?h=' + Math.floor(Date.now() / CLOUDS_REFRESH_MS), Texture, null, function (t) { showClouds(t, true); }, function () {
+        if (!clouds) texture(ASSETS + '/textures/clouds.jpg', Texture, null, function (t) { showClouds(t, false); });
+      });
+    }
+    loadClouds();
+    setInterval(loadClouds, CLOUDS_REFRESH_MS);
   }
   makeRealistic(0);
 

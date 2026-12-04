@@ -9,6 +9,7 @@ import { deleteBoatPhoto, pickImage, setBoatCover, uploadBoatPhoto, type Photo }
 import { className, useBoatClasses } from '@/api/useBoatClasses';
 import { errorMessage } from '@/auth/errors';
 import { Avatar } from '@/components/Avatar';
+import { BoatPositionCard } from '@/components/BoatPosition';
 import { Card } from '@/components/Card';
 import { CoverPicker } from '@/components/CoverPicker';
 import { CrewSearch } from '@/components/CrewSearch';
@@ -174,6 +175,8 @@ export default function BoatDetailScreen() {
             </View>
           ))}
       </Card>
+
+      <BoatPositionCard boat={boat} />
 
       {(boat.photos.length > 0 || boat.is_owner) && (
         <Card>

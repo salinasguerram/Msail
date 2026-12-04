@@ -7,8 +7,9 @@ from rest_framework.response import Response
 
 from apps.core.photos import PhotoUploadSerializer, UploadThrottle, check_limit
 
+from . import ais
 from .models import Boat, BoatPhoto, CrewMember
-from .serializers import BoatPhotoSerializer, BoatSerializer, BoatSummarySerializer, CrewMemberSerializer
+from .serializers import BoatPhotoSerializer, BoatSerializer, BoatSummarySerializer, CrewMemberSerializer, can_see_position
 
 
 class IsOwnerOrReadOnly(permissions.BasePermission):
@@ -56,6 +57,26 @@ class BoatDetailView(generics.RetrieveUpdateDestroyAPIView):
             visible_boats(self.request.user)
             .select_related("owner", "boat_class", "country", "home_club__country")
             .prefetch_related("crew__user__sailor_profile", "photos")
+        )
+
+
+class BoatPositionView(generics.GenericAPIView):
+    """Última posición AIS del barco (si tiene MMSI y quien pregunta puede verla). Se actualiza al pedirla."""
+
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, pk):
+        boat = get_object_or_404(visible_boats(request.user), pk=pk)
+        if not boat.mmsi or not can_see_position(request, boat):
+            return Response({"mmsi": "", "enabled": ais.enabled(), "position": None, "links": None})
+        ais.refresh_position(boat)
+        return Response(
+            {
+                "mmsi": boat.mmsi,
+                "enabled": ais.enabled(),
+                "position": ais.position_data(boat),
+                "links": ais.public_links(boat.mmsi),
+            }
         )
 
 

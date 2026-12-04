@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -73,6 +73,26 @@ class Boat(models.Model):
     )
     description = models.TextField(_("descripción"), max_length=2000, blank=True)
     is_public = models.BooleanField(_("público"), default=True)
+
+    # AIS: con el número MMSI del equipo del barco, MSAIL pide su última posición a un servicio de AIS.
+    mmsi = models.CharField(
+        "MMSI",
+        max_length=9,
+        blank=True,
+        validators=[RegexValidator(r"^[2-7]\d{8}$", _("El MMSI tiene 9 números y empieza con 2 a 7 (figura en la licencia de radio)."))],
+        help_text=_("Número de 9 cifras del AIS del barco. Solo sirve si el barco tiene un equipo AIS que transmite."),
+    )
+    share_position = models.BooleanField(
+        _("mostrar la posición a todos"),
+        default=False,
+        help_text=_("Si no, la posición la ven solo el dueño y la tripulación."),
+    )
+    ais_lat = models.FloatField(null=True, blank=True, editable=False)
+    ais_lng = models.FloatField(null=True, blank=True, editable=False)
+    ais_speed = models.FloatField(null=True, blank=True, editable=False)  # nudos
+    ais_course = models.FloatField(null=True, blank=True, editable=False)  # grados
+    ais_received = models.DateTimeField(null=True, blank=True, editable=False)  # cuándo la mandó el barco
+    ais_checked_at = models.DateTimeField(null=True, blank=True, editable=False)  # cuándo MSAIL la pidió
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -80,6 +100,10 @@ class Boat(models.Model):
         verbose_name = _("embarcación")
         verbose_name_plural = _("embarcaciones")
         ordering = ["name"]
+        constraints = [
+            # Un mismo AIS no puede estar en dos barcos (así nadie se adjudica la posición de un barco ajeno dos veces).
+            models.UniqueConstraint(fields=["mmsi"], condition=~models.Q(mmsi=""), name="unique_boat_mmsi"),
+        ]
 
     def __str__(self):
         return f"{self.name} ({self.sail_number})" if self.sail_number else self.name
