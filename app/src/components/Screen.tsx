@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { createContext, useCallback, useContext, useRef, type ComponentRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
@@ -13,7 +13,24 @@ type Props = {
   contentStyle?: ViewStyle;
 };
 
+/**
+ * Dónde termina, en la ventana, la parte visible de la pantalla (arriba de la barra de pestañas).
+ * Lo usa el bloqueo de Premium para llegar justo hasta abajo.
+ */
+const ScreenBottomContext = createContext<() => Promise<number | null>>(async () => null);
+export const useScreenBottom = () => useContext(ScreenBottomContext);
+
 export function Screen({ children, scroll = true, edges = ['left', 'right'], contentStyle }: Props) {
+  const frame = useRef<ComponentRef<typeof View>>(null);
+  const getBottom = useCallback(
+    () =>
+      new Promise<number | null>((resolve) => {
+        if (!frame.current) return resolve(null);
+        frame.current.measureInWindow((_x, y, _w, h) => resolve(h ? y + h : null));
+      }),
+    [],
+  );
+
   const content = scroll ? (
     <ScrollView contentContainerStyle={[styles.content, contentStyle]} keyboardShouldPersistTaps="handled">
       {children}
@@ -25,7 +42,9 @@ export function Screen({ children, scroll = true, edges = ['left', 'right'], con
   return (
     <SafeAreaView style={styles.fill} edges={edges}>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        {content}
+        <View ref={frame} style={styles.fill} collapsable={false}>
+          <ScreenBottomContext.Provider value={getBottom}>{content}</ScreenBottomContext.Provider>
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

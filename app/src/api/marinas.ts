@@ -68,6 +68,8 @@ export type MarinaDetail = MarinaSummary & {
   latest_reviews: Review[];
   /** Mi reseña, si dejé una (con sesión). */
   my_review: Review | null;
+  /** Sin Premium el servidor no manda el contacto (teléfono, email, web…). */
+  contact_locked?: boolean;
 };
 
 export type MarinaFilters = {

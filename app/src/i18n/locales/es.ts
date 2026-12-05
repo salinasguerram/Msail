@@ -158,6 +158,22 @@ const es = {
     unlockCount_one: 'Desbloqueá {{count}} contenido exclusivo para tu clase.',
     unlockCount_other: 'Desbloqueá {{count}} videos y lecciones exclusivos.',
     profileActive: 'Tu membresía está activa: todo el contenido exclusivo es tuyo.',
+    // Secciones y acciones solo para Premium (gratis: inicio, noticias, clima y perfil).
+    gate: {
+      eventsTitle: 'Calendario de regatas',
+      eventsText: 'Todas las regatas con fechas, resultados, flota en vivo y tracking.',
+      eventTitle: 'La regata completa es Premium',
+      eventText: 'Ubicación, mapa, viento, la flota en vivo, el tracking y los resultados.',
+      rankingTitle: 'Ranking completo',
+      rankingText: 'Todas las posiciones por clase, país y temporada.',
+      msailingTitle: 'Escuela y contenidos',
+      msailingText: 'Quiénes somos, videos, lecciones y la Fundación.',
+      buy: 'Hazte Premium para comprar',
+      storeText: 'Comprar y vender en la Tienda es para miembros Premium.',
+      berth: 'Pedir amarre con Premium',
+      quote: 'Contactar con Premium',
+      contact: 'Teléfono, email y web con Premium',
+    },
     profileInvite: 'Videos y lecciones exclusivos para tu clase.',
   },
   store: {

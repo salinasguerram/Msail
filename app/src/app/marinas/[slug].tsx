@@ -13,6 +13,7 @@ import { Card } from '@/components/Card';
 import { EventGallery } from '@/components/EventGallery';
 import { MarinaPrices } from '@/components/MarinaPrices';
 import { MarinaServices } from '@/components/MarinaServices';
+import { PremiumButton, PremiumContactRow, usePremiumLocked } from '@/components/Premium';
 import { Reviews, Stars } from '@/components/Reviews';
 import { Screen } from '@/components/Screen';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -28,6 +29,7 @@ export default function MarinaScreen() {
   const { slug, length } = useLocalSearchParams<{ slug: string; length?: string }>();
   const [marina, setMarina] = useState<MarinaDetail | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const locked = usePremiumLocked();
 
   const fetchMarina = useCallback(() => getMarina(slug).then(setMarina).catch(setError), [slug]);
 
@@ -98,15 +100,20 @@ export default function MarinaScreen() {
             </Text>
           </View>
         ) : null}
-        <Button
-          title={t('berth.request')}
-          onPress={() =>
-            router.push({
-              pathname: '/marinas/request/[slug]',
-              params: length ? { slug: marina.slug, length } : { slug: marina.slug },
-            })
-          }
-        />
+        {/* Sin Premium la ficha se ve entera, pero pedir amarre y el contacto son Premium. */}
+        {locked ? (
+          <PremiumButton title={t('premium.gate.berth')} />
+        ) : (
+          <Button
+            title={t('berth.request')}
+            onPress={() =>
+              router.push({
+                pathname: '/marinas/request/[slug]',
+                params: length ? { slug: marina.slug, length } : { slug: marina.slug },
+              })
+            }
+          />
+        )}
         {!marina.verified ? (
           <View style={styles.notice}>
             <Ionicons name="information-circle-outline" size={18} color={colors.warning} />
@@ -147,7 +154,12 @@ export default function MarinaScreen() {
         ) : null}
       </Card>
 
-      {contacts.length || marina.vhf_channel ? (
+      {locked || marina.contact_locked ? (
+        <Card>
+          <Text style={typography.label}>{t('marinas.contact')}</Text>
+          <PremiumContactRow />
+        </Card>
+      ) : contacts.length || marina.vhf_channel ? (
         <Card>
           <Text style={typography.label}>{t('marinas.contact')}</Text>
           {contacts.map((contact) => (

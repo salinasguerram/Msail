@@ -136,3 +136,21 @@ def is_premium(user):
 def can_see_premium(user):
     """Contenido Premium en la app: solo los suscriptores. El equipo lo revisa desde el panel."""
     return is_premium(user)
+
+
+def premium_locked(user):
+    """True si a este usuario le corresponde el bloqueo de las funciones Premium (comprar, vender, contactar…)."""
+    from django.conf import settings
+
+    return settings.PREMIUM_GATE and not is_premium(user)
+
+
+def hide_contact(data, request, fields):
+    """Sin Premium, la ficha se ve pero sin los datos de contacto (teléfono, email, web…). Marca contact_locked."""
+    locked = premium_locked(request.user if request else None)
+    if locked:
+        for field in fields:
+            if field in data:
+                data[field] = ""
+    data["contact_locked"] = locked
+    return data

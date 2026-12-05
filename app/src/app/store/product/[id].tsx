@@ -9,6 +9,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { errorMessage } from '@/auth/errors';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { PremiumButton, usePremiumLocked } from '@/components/Premium';
 import { Screen } from '@/components/Screen';
 import { openExternal, ProductImage, useMoney } from '@/components/StoreParts';
 import { colors, fonts, radius, spacing, typography } from '@/theme';
@@ -20,6 +21,7 @@ export default function ProductScreen() {
   const { t } = useTranslation();
   const money = useMoney();
   const { user } = useAuth();
+  const locked = usePremiumLocked();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -173,7 +175,13 @@ export default function ProductScreen() {
         </View>
       ) : null}
 
-      {!blocked ? (
+      {locked ? (
+        // Sin Premium el anuncio se ve entero, pero en vez de Comprar va Hazte Premium.
+        <View style={{ gap: spacing.sm }}>
+          <PremiumButton title={t('premium.gate.buy')} />
+          <Text style={[typography.caption, { textAlign: 'center' }]}>{t('premium.gate.storeText')}</Text>
+        </View>
+      ) : !blocked ? (
         <Card style={{ gap: spacing.md }}>
           <View style={styles.row}>
             <Text style={typography.body}>{t('store.quantity')}</Text>

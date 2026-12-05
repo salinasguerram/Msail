@@ -11,7 +11,7 @@ import { errorMessage } from '@/auth/errors';
 import { SailsMark } from '@/components/Brand';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
-import { PremiumBadge, PremiumEntry } from '@/components/Premium';
+import { PremiumBadge, PremiumEntry, PremiumGate, usePremiumLocked } from '@/components/Premium';
 import { Screen } from '@/components/Screen';
 import { colors, fonts, radius, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/marinaRates';
@@ -36,6 +36,7 @@ export default function MsailingScreen() {
   const [tab, setTab] = useState<Tab>(isTab(params.section) ? params.section : 'about');
   const [page, setPage] = useState<MsailingPage | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const locked = usePremiumLocked();
 
   // Si se vuelve a entrar con otra sección (ej. desde Formación), se muestra esa.
   const [lastParam, setLastParam] = useState(params.section);
@@ -82,6 +83,8 @@ export default function MsailingScreen() {
         })}
       </ScrollView>
 
+      {/* Sin Premium se ven la marca y las pestañas; el contenido queda bloqueado. */}
+      <PremiumGate locked={locked} title={t('premium.gate.msailingTitle')} text={t('premium.gate.msailingText')}>
       {error ? (
         <Card style={{ alignItems: 'center' }}>
           <Text style={[typography.body, { textAlign: 'center' }]}>{errorMessage(error, t)}</Text>
@@ -99,6 +102,7 @@ export default function MsailingScreen() {
           {tab === 'school' ? <Button title={t('msailing.schoolVideos')} variant="secondary" onPress={() => setTab('videos')} /> : null}
         </>
       )}
+      </PremiumGate>
     </Screen>
   );
 }

@@ -40,6 +40,7 @@ class PremiumView(APIView):
                 "is_premium": subscription is not None,
                 "subscription": SubscriptionSerializer(subscription, context=context).data if subscription else None,
                 "payments_enabled": stripe.enabled(),
+                "gate": settings.PREMIUM_GATE,
             }
         )
 

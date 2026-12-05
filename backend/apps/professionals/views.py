@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.premium.permissions import PremiumForActions
 from apps.core.params import is_id
 from apps.core.throttles import SuccessOnlyThrottle
 from apps.core.text import normalize
@@ -101,7 +102,7 @@ def get_published(slug):
 class QuoteRequestCreateView(APIView):
     """Pedir presupuesto a un profesional (requiere sesión)."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, PremiumForActions]
     throttle_classes = [SuccessOnlyThrottle]
     throttle_scope = "quote_request"
 

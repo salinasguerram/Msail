@@ -18,6 +18,7 @@ import { errorMessage } from '@/auth/errors';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { DemoNotice } from '@/components/DemoNotice';
+import { PremiumBadge, usePremiumLocked } from '@/components/Premium';
 import { Screen } from '@/components/Screen';
 import { CATEGORY_ICONS, ProductImage, useMoney } from '@/components/StoreParts';
 import { colors, fonts, radius, spacing, typography } from '@/theme';
@@ -33,6 +34,8 @@ const CONTENT_MAX = 720;
 export default function StoreScreen() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  // Sin Premium la Tienda se mira, pero vender (y comprar) es para Premium.
+  const locked = usePremiumLocked();
   const [options, setOptions] = useState<StoreOptions | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [filters, setFilters] = useState<ProductFilters>({});
@@ -84,8 +87,15 @@ export default function StoreScreen() {
         <LinkPill
           icon="storefront-outline"
           label={sellLabel}
-          onPress={() => (user ? router.push('/store/seller') : router.push({ pathname: '/login', params: { next: '/store/seller' } }))}
+          onPress={() =>
+            locked
+              ? router.push('/premium')
+              : user
+                ? router.push('/store/seller')
+                : router.push({ pathname: '/login', params: { next: '/store/seller' } })
+          }
         />
+        {locked ? <PremiumBadge locked style={{ alignSelf: 'center' }} /> : null}
       </View>
 
       {options?.has_demo ? <DemoNotice text={t('store.demo')} /> : null}

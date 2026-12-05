@@ -6,10 +6,9 @@ Ver .env.example para la lista completa.
 """
 
 import os
+import sys
 from datetime import timedelta
 from pathlib import Path
-
-import sys
 
 import dj_database_url
 from dotenv import load_dotenv
@@ -298,6 +297,10 @@ MYSHIPTRACKING_API_KEY = env("MYSHIPTRACKING_API_KEY")
 
 # Email de contacto que aparece en la política de privacidad y los términos.
 LEGAL_CONTACT_EMAIL = env("LEGAL_CONTACT_EMAIL", "contacto@msailleague.com")
+
+# MSAIL Premium: gratis son el inicio, noticias, clima y el perfil; el resto (eventos, ranking, MSailing, comprar y vender
+# en la Tienda, pedir amarre y contactar marinas y profesionales) es para suscriptores. PREMIUM_GATE=false lo apaga.
+PREMIUM_GATE = env_bool("PREMIUM_GATE", "test" not in sys.argv)
 
 STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY")
 STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET")

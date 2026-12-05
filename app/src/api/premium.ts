@@ -31,6 +31,8 @@ export type PremiumInfo = {
   is_premium: boolean;
   subscription: PremiumSubscription | null;
   payments_enabled: boolean;
+  /** La app bloquea las secciones Premium a quien no lo tiene (lo apaga PREMIUM_GATE en el servidor). */
+  gate?: boolean;
 };
 
 export const getPremium = () => api<PremiumInfo>('/premium/');

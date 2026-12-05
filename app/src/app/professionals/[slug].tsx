@@ -11,6 +11,7 @@ import { errorMessage } from '@/auth/errors';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { EventGallery } from '@/components/EventGallery';
+import { PremiumButton, PremiumContactRow, usePremiumLocked } from '@/components/Premium';
 import { Reviews, Stars } from '@/components/Reviews';
 import { Screen } from '@/components/Screen';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -27,6 +28,7 @@ export default function ProfessionalScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const [professional, setProfessional] = useState<ProfessionalDetail | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const locked = usePremiumLocked();
 
   const fetchProfessional = useCallback(() => getProfessional(slug).then(setProfessional).catch(setError), [slug]);
 
@@ -86,6 +88,7 @@ export default function ProfessionalScreen() {
     p.website ? { key: 'web', icon: 'globe-outline', label: p.website.replace(/^https?:\/\//, '').replace(/\/$/, ''), url: p.website } : null,
     p.instagram ? { key: 'ig', icon: 'logo-instagram', label: `@${p.instagram}`, url: `https://instagram.com/${p.instagram}` } : null,
   ].filter((c): c is Contact => c !== null);
+  const contactLocked = locked || !!p.contact_locked;
   const primary = contacts.filter((c) => c.primary);
   const others = contacts.filter((c) => !c.primary);
   const photos: EventMedia[] = p.photos.map((photo) => ({ ...photo, kind: 'photo', video: null, credit: '' }));
@@ -125,14 +128,21 @@ export default function ProfessionalScreen() {
             </View>
           ))}
         </View>
-        {primary.map((contact) => (
-          <Button key={contact.key} title={contact.label} onPress={() => Linking.openURL(contact.url)} />
-        ))}
-        <Button
-          title={t('quotes.request')}
-          variant={primary.length ? 'secondary' : 'primary'}
-          onPress={() => router.push({ pathname: '/professionals/quote/[slug]', params: { slug: p.slug } })}
-        />
+        {/* Sin Premium el perfil se ve entero, pero contactar y pedir presupuesto son Premium. */}
+        {contactLocked ? (
+          <PremiumButton title={t('premium.gate.quote')} />
+        ) : (
+          <>
+            {primary.map((contact) => (
+              <Button key={contact.key} title={contact.label} onPress={() => Linking.openURL(contact.url)} />
+            ))}
+            <Button
+              title={t('quotes.request')}
+              variant={primary.length ? 'secondary' : 'primary'}
+              onPress={() => router.push({ pathname: '/professionals/quote/[slug]', params: { slug: p.slug } })}
+            />
+          </>
+        )}
         {!p.verified ? (
           <View style={styles.notice}>
             <Ionicons name="information-circle-outline" size={18} color={colors.warning} />
@@ -156,7 +166,12 @@ export default function ProfessionalScreen() {
         </Card>
       ) : null}
 
-      {others.length ? (
+      {contactLocked ? (
+        <Card>
+          <Text style={typography.label}>{t('marinas.contact')}</Text>
+          <PremiumContactRow />
+        </Card>
+      ) : others.length ? (
         <Card>
           <Text style={typography.label}>{t('marinas.contact')}</Text>
           {others.map((contact) => (

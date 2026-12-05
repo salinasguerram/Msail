@@ -137,6 +137,11 @@ class MarinaDetailSerializer(MarinaListSerializer):
             "my_review",
         ]
 
+    def to_representation(self, instance):
+        from apps.premium.models import hide_contact
+
+        return hide_contact(super().to_representation(instance), self.context.get("request"), ("website", "email", "phone", "whatsapp", "vhf_channel"))
+
     def get_latest_reviews(self, marina):
         from apps.moderation.models import hidden_user_ids
 

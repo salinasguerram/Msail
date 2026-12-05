@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.premium.permissions import PremiumForActions
 from apps.core.params import is_id
 from apps.core.throttles import SuccessOnlyThrottle
 from apps.core.text import normalize
@@ -120,7 +121,7 @@ class MarinaDetailView(generics.RetrieveAPIView):
 class BerthRequestCreateView(APIView):
     """Pedir amarre en una marina (requiere sesión). Queda pendiente hasta que el equipo responda."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, PremiumForActions]
     throttle_classes = [SuccessOnlyThrottle]
     throttle_scope = "berth_request"
 

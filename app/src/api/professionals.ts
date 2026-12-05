@@ -40,6 +40,8 @@ export type ProfessionalDetail = ProfessionalSummary & {
   latest_reviews: Review[];
   /** Mi reseña, si dejé una (null sin sesión). */
   my_review: Review | null;
+  /** Sin Premium el servidor no manda el contacto (WhatsApp, email, teléfono…). */
+  contact_locked?: boolean;
 };
 
 export type Review = {

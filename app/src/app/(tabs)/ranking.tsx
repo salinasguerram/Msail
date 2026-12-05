@@ -10,6 +10,7 @@ import { errorMessage } from '@/auth/errors';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { PremiumGate, usePremiumLocked } from '@/components/Premium';
 import { Screen } from '@/components/Screen';
 import { colors, fonts, radius, spacing, typography } from '@/theme';
 import { flagUrl, sailingCode } from '@/utils/countries';
@@ -24,6 +25,7 @@ const ALL = 'all';
  */
 export default function RankingScreen() {
   const { t } = useTranslation();
+  const locked = usePremiumLocked();
   const [options, setOptions] = useState<RankingOptions | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [season, setSeason] = useState<number | null>(null);
@@ -205,6 +207,8 @@ export default function RankingScreen() {
           ) : (
             <>
               <Podium entries={entries.slice(0, 3)} />
+              {/* Sin Premium se ve el podio; la tabla completa queda bloqueada. */}
+              <PremiumGate locked={locked} title={t('premium.gate.rankingTitle')} text={t('premium.gate.rankingText')}>
               <View style={styles.tableHead}>
                 <Text style={[styles.headText, { width: 64 }]}>{t('ranking.rankColumn')}</Text>
                 <Text style={[styles.headText, { flex: 1 }]}>{t('ranking.sailorColumn')}</Text>
@@ -215,14 +219,17 @@ export default function RankingScreen() {
                   <Row key={entry.key} entry={entry} open={open === entry.key} onToggle={() => setOpen(open === entry.key ? null : entry.key)} />
                 ))}
               </View>
+              </PremiumGate>
             </>
           )}
 
+          {locked ? null : (
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: rulesOpen }} onPress={() => setRulesOpen((v) => !v)} style={styles.rulesToggle}>
             <Text style={styles.rulesToggleText}>{t('ranking.howLink')}</Text>
             <Ionicons name={rulesOpen ? 'chevron-down' : 'chevron-forward'} size={16} color={colors.primary} />
           </Pressable>
-          {rulesOpen ? (
+          )}
+          {rulesOpen && !locked ? (
             <Card style={{ gap: spacing.sm }}>
               <Text style={typography.body}>{t('ranking.howPoints')}</Text>
               <Text style={typography.body}>{t('ranking.howBest', { count: options.rules.best_of, fleet: options.rules.min_fleet })}</Text>

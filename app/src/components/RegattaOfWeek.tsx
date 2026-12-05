@@ -7,6 +7,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { getEvents, type EventSummary } from '@/api/events';
 import { className, useBoatClasses } from '@/api/useBoatClasses';
 import { RegattaArt } from '@/components/HomeCards';
+import { PremiumBadge, usePremiumLocked } from '@/components/Premium';
 import type { FeedItem } from '@/components/TodayFeed';
 import { colors, fonts, radius, spacing } from '@/theme';
 
@@ -41,7 +42,7 @@ function useRegattasOfWeek() {
   return items;
 }
 
-type Slide = { key: string; kicker: string; live: boolean; title: string; subtitle: string; image: string | null; href: Href };
+type Slide = { key: string; kicker: string; live: boolean; title: string; subtitle: string; image: string | null; href: Href; isEvent?: boolean };
 
 const NEWS_SLIDES = 2;
 
@@ -55,6 +56,8 @@ export function RegattaOfWeek({ news }: { news?: FeedItem[] | null }) {
   const classes = useBoatClasses();
   const regattas = useRegattasOfWeek();
   const [index, setIndex] = useState(0);
+  // Sin Premium la regata se ve acá, pero su ficha completa es Premium: lleva la etiqueta.
+  const locked = usePremiumLocked();
 
   const slides: Slide[] = [
     ...(regattas?.events ?? []).map((event) => {
@@ -68,6 +71,7 @@ export function RegattaOfWeek({ news }: { news?: FeedItem[] | null }) {
         subtitle: [names.join(' · ') || event.city, live ? t('explore.weekLive') : t('explore.weekPreview')].filter(Boolean).join(' · '),
         image: event.cover,
         href: { pathname: '/events/[slug]', params: { slug: event.slug } } as Href,
+        isEvent: true,
       };
     }),
     ...(news ?? [])
@@ -105,9 +109,12 @@ export function RegattaOfWeek({ news }: { news?: FeedItem[] | null }) {
       <View style={styles.shadeLeft} />
       <View style={styles.shadeMid} />
       <View style={styles.body}>
-        <Text style={[styles.kicker, slide.live && { color: '#ff8a8f' }]} numberOfLines={1}>
-          {slide.kicker.toUpperCase()}
-        </Text>
+        <View style={styles.kickerRow}>
+          <Text style={[styles.kicker, slide.live && { color: '#ff8a8f' }]} numberOfLines={1}>
+            {slide.kicker.toUpperCase()}
+          </Text>
+          {locked && slide.isEvent ? <PremiumBadge locked /> : null}
+        </View>
         <Text style={[styles.title, isNews && styles.newsTitle]} numberOfLines={2}>
           {slide.title}
         </Text>
@@ -173,7 +180,8 @@ const styles = StyleSheet.create({
   shadeMid: { position: 'absolute', top: 0, bottom: 0, left: '55%', right: '20%', backgroundColor: 'rgba(5,11,24,0.4)' },
   // Lugar a los costados para las flechas.
   body: { flex: 1, paddingLeft: 44, paddingRight: 48, gap: 2 },
-  kicker: { color: '#c9d6ee', fontSize: 10, fontWeight: '700', letterSpacing: 1.4 },
+  kickerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  kicker: { flexShrink: 1, color: '#c9d6ee', fontSize: 10, fontWeight: '700', letterSpacing: 1.4 },
   title: { color: '#fff', fontFamily: fonts.heading, fontSize: 16, textTransform: 'uppercase', letterSpacing: 0.3, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 6 },
   newsTitle: { fontSize: 15, textTransform: 'none', letterSpacing: 0 },
   subtitle: { color: '#d5deef', fontSize: 12 },

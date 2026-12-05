@@ -15,6 +15,7 @@ import { useDialogs } from '@/components/Dialogs';
 import { EventGallery } from '@/components/EventGallery';
 import { EventResults, EventSailors } from '@/components/EventResults';
 import { NewsRow } from '@/components/NewsCards';
+import { PremiumGate, usePremiumLocked } from '@/components/Premium';
 import { Screen } from '@/components/Screen';
 import { EventWaters } from '@/components/seamap/EventWaters';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -41,6 +42,7 @@ export default function EventScreen() {
   const [following, setFollowingState] = useState<boolean | null>(null);
   const [followBusy, setFollowBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const locked = usePremiumLocked();
 
   const load = useCallback(() => {
     setError(null);
@@ -148,6 +150,8 @@ export default function EventScreen() {
         </View>
       </Card>
 
+      {/* Sin Premium se ve el nombre y se puede seguir; el resto (mapa, flota, resultados…) queda bloqueado. */}
+      <PremiumGate locked={locked} title={t('premium.gate.eventTitle')} text={t('premium.gate.eventText')}>
       {event.status === 'finished' ? (
         <>
           <EventResults event={event} />
@@ -389,6 +393,7 @@ export default function EventScreen() {
       ) : null}
 
       {event.website ? <Button title={t('event.website')} onPress={() => Linking.openURL(event.website)} /> : null}
+      </PremiumGate>
     </Screen>
   );
 }

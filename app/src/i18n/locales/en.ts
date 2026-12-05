@@ -160,6 +160,22 @@ const en: Translations = {
     unlockCount_one: 'Unlock {{count}} exclusive piece of content.',
     unlockCount_other: 'Unlock {{count}} exclusive videos and lessons.',
     profileActive: 'Your membership is active: all exclusive content is yours.',
+    // Premium-only sections and actions (free: home, news, weather and profile).
+    gate: {
+      eventsTitle: 'Regatta calendar',
+      eventsText: 'Every regatta with dates, results, live fleet and tracking.',
+      eventTitle: 'The full regatta is Premium',
+      eventText: 'Location, map, wind, the live fleet, tracking and results.',
+      rankingTitle: 'Full ranking',
+      rankingText: 'Every position by class, country and season.',
+      msailingTitle: 'School and content',
+      msailingText: 'About us, videos, lessons and the Foundation.',
+      buy: 'Go Premium to buy',
+      storeText: 'Buying and selling in the Store is for Premium members.',
+      berth: 'Request a berth with Premium',
+      quote: 'Contact with Premium',
+      contact: 'Phone, email and website with Premium',
+    },
     profileInvite: 'Exclusive videos and lessons for your class.',
   },
   store: {

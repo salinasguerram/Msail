@@ -12,6 +12,7 @@ import { errorMessage } from '@/auth/errors';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
+import { PremiumGate, usePremiumLocked } from '@/components/Premium';
 import { Screen } from '@/components/Screen';
 import { SelectField } from '@/components/SelectField';
 import { colors, fonts, radius, spacing, typography } from '@/theme';
@@ -54,6 +55,7 @@ function parseDate(value: string) {
 
 export default function RacesScreen() {
   const { t, i18n } = useTranslation();
+  const locked = usePremiumLocked();
   const { user } = useAuth();
   const classes = useBoatClasses();
   const [filters, setFilters] = useState<EventFilters>({ when: 'upcoming' });
@@ -269,7 +271,7 @@ export default function RacesScreen() {
       </View>
 
       {!showList ? null : (
-        <>
+        <PremiumGate locked={locked} title={t('premium.gate.eventsTitle')} text={t('premium.gate.eventsText')}>
           <View style={styles.searchRow}>
             <View style={[styles.search, { flex: 1 }]}>
               <Ionicons name="search" size={18} color={colors.textMuted} />
@@ -432,7 +434,7 @@ export default function RacesScreen() {
             ))}
 
           {!loading && nextPage ? <Button title={t('calendar.loadMore')} variant="secondary" onPress={loadMore} loading={loadingMore} /> : null}
-        </>
+        </PremiumGate>
       )}
     </Screen>
   );
