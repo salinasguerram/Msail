@@ -155,6 +155,120 @@ class EventFollowView(APIView):
         return self.response(event, False)
 
 
+class EventFleetView(APIView):
+    """
+    Barcos de MSAIL en la regata (los anotados por sus dueños y los que figuran en los resultados), con su posición AIS.
+
+    GET: la flota. Con la regata en curso se actualizan las posiciones (como mucho cada 5 minutos por barco); al
+         terminar queda el recorrido que se guardó durante la regata. La posición se ve si el dueño la comparte (o
+         si quien mira es el dueño o la tripulación).
+    POST {boat}: anotar mi barco. DELETE {boat}: sacarlo. Solo antes de que termine la regata.
+    """
+
+    MAX_POINTS = 500
+
+    def get_permissions(self):
+        return [permissions.AllowAny()] if self.request.method == "GET" else [permissions.IsAuthenticated()]
+
+    def get_event(self, slug):
+        return generics.get_object_or_404(Event, slug=slug, is_published=True)
+
+    def fleet_boats(self, event):
+        from apps.boats.models import Boat
+
+        entered = Q(event_entries__event=event) | Q(event_results__event=event)
+        return Boat.objects.filter(entered, owner__is_active=True).distinct().order_by("name")
+
+    def get(self, request, slug):
+        from datetime import datetime, time, timedelta
+
+        from apps.boats import ais
+        from apps.boats.models import BoatPosition
+        from apps.boats.serializers import can_see_position
+
+        from .models import EventStatus
+        from .tracks import BOAT_COLORS
+
+        event = self.get_event(slug)
+        boats = list(self.fleet_boats(event))
+        visible = {b.pk for b in boats if can_see_position(request, b)}
+        status = event.status
+        if status == EventStatus.LIVE:
+            ais.refresh_many([b for b in boats if b.pk in visible])
+
+        # Recorrido: las posiciones desde el día de largada hasta el día después del último (llegadas tardías).
+        tz = timezone.get_current_timezone()
+        start = datetime.combine(event.start_date, time.min, tzinfo=tz)
+        end = datetime.combine(event.last_day + timedelta(days=1), time.max, tzinfo=tz)
+        points = {}
+        if status != EventStatus.UPCOMING and visible:
+            for p in BoatPosition.objects.filter(boat_id__in=visible, received__range=(start, end)).order_by("received"):
+                points.setdefault(p.boat_id, []).append(p)
+
+        rows = []
+        for i, boat in enumerate(boats):
+            track = points.get(boat.pk, [])[-self.MAX_POINTS :]
+            last = track[-1] if track else None
+            rows.append(
+                {
+                    "id": boat.pk,
+                    "name": boat.name,
+                    "sail_number": boat.sail_number,
+                    "color": BOAT_COLORS[i % len(BOAT_COLORS)],
+                    "is_mine": request.user.is_authenticated and boat.owner_id == request.user.id,
+                    "has_ais": bool(boat.mmsi) and boat.pk in visible,
+                    "position_visible": boat.pk in visible,
+                    "track": [[p.lat, p.lng] for p in track],
+                    "pos": [last.lat, last.lng] if last else None,
+                    "cog": last.course if last else None,
+                    "speed": last.speed if last else None,
+                    "received": last.received if last else None,
+                }
+            )
+        mine = []
+        if request.user.is_authenticated:
+            entered_ids = set(event.entries.values_list("boat_id", flat=True))
+            mine = [
+                {"id": b.pk, "name": b.name, "entered": b.pk in entered_ids, "has_mmsi": bool(b.mmsi)}
+                for b in request.user.boats.order_by("name")
+            ]
+        return Response(
+            {
+                "status": status,
+                "ais_enabled": ais.enabled(),
+                "can_enter": status != EventStatus.FINISHED,
+                "boats": rows,
+                "my_boats": mine,
+            }
+        )
+
+    def my_boat(self, request):
+        from apps.boats.models import Boat
+
+        boat_id = request.data.get("boat")
+        if not is_id(str(boat_id)):
+            raise serializers.ValidationError({"boat": [_("Elegí uno de tus barcos.")]})
+        return get_object_or_404(Boat, pk=boat_id, owner=request.user)
+
+    def post(self, request, slug):
+        from .models import EventEntry, EventStatus
+
+        event = self.get_event(slug)
+        if event.status == EventStatus.FINISHED:
+            return Response({"detail": _("La regata ya terminó.")}, status=400)
+        EventEntry.objects.get_or_create(event=event, boat=self.my_boat(request))
+        return self.get(request, slug)
+
+    def delete(self, request, slug):
+        from .models import EventEntry, EventStatus
+
+        event = self.get_event(slug)
+        if event.status == EventStatus.FINISHED:
+            return Response({"detail": _("La regata ya terminó.")}, status=400)
+        EventEntry.objects.filter(event=event, boat=self.my_boat(request)).delete()
+        return self.get(request, slug)
+
+
 class RaceTrackView(APIView):
     """Recorridos GPS de una carrera, para repetirla en la app: cada barco con sus puntos [t, lat, lng] cada 5 s."""
 

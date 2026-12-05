@@ -19,6 +19,8 @@ from django.utils import timezone
 logger = logging.getLogger(__name__)
 
 API_URL = "https://api.myshiptracking.com/api/v2/vessel"
+BULK_URL = "https://api.myshiptracking.com/api/v2/vessel/bulk"
+BULK_MAX = 100  # MMSI por consulta (límite del servicio)
 AIS_REFRESH = timedelta(minutes=5)
 TIMEOUT = 6
 
@@ -49,28 +51,22 @@ def _parse_time(value):
         return None
 
 
-def refresh_position(boat):
-    """Pide la posición al servicio si hace falta. Devuelve True si se guardó una posición nueva."""
-    if not boat.mmsi or not enabled():
-        return False
-    now = timezone.now()
-    if boat.ais_checked_at and now - boat.ais_checked_at < AIS_REFRESH:
-        return False
-    # Se marca antes de pedir: si el servicio falla, no se reintenta en cada visita.
-    type(boat).objects.filter(pk=boat.pk).update(ais_checked_at=now)
-    boat.ais_checked_at = now
+def _get(url, params):
     try:
         response = requests.get(
-            API_URL,
-            params={"mmsi": boat.mmsi, "response": "simple"},
-            headers={"Authorization": f"Bearer {settings.MYSHIPTRACKING_API_KEY}"},
-            timeout=TIMEOUT,
+            url, params=params, headers={"Authorization": f"Bearer {settings.MYSHIPTRACKING_API_KEY}"}, timeout=TIMEOUT
         )
         payload = response.json() if response.content else {}
     except (requests.RequestException, ValueError) as exc:
-        logger.warning("AIS: no se pudo pedir la posición de %s: %s", boat.mmsi, exc)
-        return False
-    data = payload.get("data") if isinstance(payload, dict) and payload.get("status") == "success" else None
+        logger.warning("AIS: falló la consulta a MyShipTracking (%s): %s", params.get("mmsi"), exc)
+        return None
+    return payload.get("data") if isinstance(payload, dict) and payload.get("status") == "success" else None
+
+
+def _save(boat, data, now):
+    """Guarda la posición que vino del servicio (la última en el barco y, si es nueva, en su historial)."""
+    from .models import BoatPosition
+
     if not isinstance(data, dict):
         return False
     lat, lng = _number(data.get("lat")), _number(data.get("lng"))
@@ -86,7 +82,47 @@ def refresh_position(boat):
     type(boat).objects.filter(pk=boat.pk).update(**fields)
     for key, value in fields.items():
         setattr(boat, key, value)
+    BoatPosition.objects.get_or_create(
+        boat=boat,
+        received=fields["ais_received"],
+        defaults={"lat": lat, "lng": lng, "speed": fields["ais_speed"], "course": fields["ais_course"]},
+    )
     return True
+
+
+def _due(boats, now):
+    """Barcos con MMSI cuya posición hay que volver a pedir. Se marcan antes de pedir: si falla, no se reintenta enseguida."""
+    due = [b for b in boats if b.mmsi and not (b.ais_checked_at and now - b.ais_checked_at < AIS_REFRESH)]
+    if due:
+        type(due[0]).objects.filter(pk__in=[b.pk for b in due]).update(ais_checked_at=now)
+        for boat in due:
+            boat.ais_checked_at = now
+    return due
+
+
+def refresh_position(boat):
+    """Pide la posición al servicio si hace falta. Devuelve True si se guardó una posición nueva."""
+    if not enabled():
+        return False
+    now = timezone.now()
+    if not _due([boat], now):
+        return False
+    return _save(boat, _get(API_URL, {"mmsi": boat.mmsi, "response": "simple"}), now)
+
+
+def refresh_many(boats):
+    """Lo mismo para varios barcos (la flota de una regata en vivo), de a 100 MMSI por consulta."""
+    if not enabled():
+        return 0
+    now = timezone.now()
+    due = _due(list(boats), now)
+    saved = 0
+    for start in range(0, len(due), BULK_MAX):
+        chunk = due[start : start + BULK_MAX]
+        rows = _get(BULK_URL, {"mmsi": ",".join(b.mmsi for b in chunk), "response": "simple"})
+        by_mmsi = {str(row.get("mmsi")): row for row in rows if isinstance(row, dict)} if isinstance(rows, list) else {}
+        saved += sum(_save(boat, by_mmsi.get(boat.mmsi), now) for boat in chunk)
+    return saved
 
 
 def position_data(boat):

@@ -11,6 +11,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { MarinaServices } from '@/components/MarinaServices';
+import { Stars } from '@/components/Reviews';
 import { Screen } from '@/components/Screen';
 import { ServicesSwitch } from '@/components/ServicesSwitch';
 import { SelectField } from '@/components/SelectField';
@@ -258,6 +259,14 @@ function MarinaRow({ marina, length }: { marina: MarinaSummary; length: string |
           {[t(`services.kindOne.${marina.kind ?? 'marina'}`), marina.city, marina.country_name].filter(Boolean).join(' · ')}
         </Text>
         {sizes.length ? <Text style={[typography.caption, { color: colors.text }]}>{sizes.join(' · ')}</Text> : null}
+        {marina.rating !== null ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+            <Stars value={marina.rating} size={12} />
+            <Text style={typography.caption}>
+              {marina.rating.toFixed(1)} ({marina.reviews_count})
+            </Text>
+          </View>
+        ) : null}
         {rate ? (
           <Text style={styles.price}>
             {t('marinas.from', { price: formatMoney(rate.amount, rate.currency, i18n.language), unit: t(`marinas.units.${rate.unit}`) })}

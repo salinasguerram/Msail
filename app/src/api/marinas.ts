@@ -1,3 +1,4 @@
+import type { Review } from '@/api/professionals';
 import { api } from '@/api/client';
 
 /** Servicios que una marina puede informar (lo que no figura es "no informado"). */
@@ -42,6 +43,9 @@ export type MarinaSummary = {
   cover: string | null;
   /** Primera tarifa informada (para el "desde ..." del listado). */
   headline_rate: MarinaRate | null;
+  /** Promedio de las reseñas (null si no tiene). */
+  rating: number | null;
+  reviews_count: number;
   latitude: string | null;
   longitude: string | null;
 };
@@ -61,6 +65,9 @@ export type MarinaDetail = MarinaSummary & {
   /** Fecha (AAAA-MM-DD) en que la marina informó los precios. */
   prices_updated_on: string | null;
   price_notes: string;
+  latest_reviews: Review[];
+  /** Mi reseña, si dejé una (con sesión). */
+  my_review: Review | null;
 };
 
 export type MarinaFilters = {
@@ -139,3 +146,13 @@ export const createBerthRequest = (slug: string, data: BerthRequestInput) =>
 export const getMyBerthRequests = () => api<Page<BerthRequest>>('/marinas/requests/');
 
 export const cancelBerthRequest = (id: number) => api<BerthRequest>(`/marinas/requests/${id}/cancel/`, { method: 'POST' });
+
+export const getMarinaReviews = (slug: string, page = 1) =>
+  api<Page<Review>>(`/marinas/${encodeURIComponent(slug)}/reviews/?page=${page}`);
+
+/** Deja o actualiza mi reseña (una por navegante). */
+export const saveMarinaReview = (slug: string, data: { rating: number; comment: string }) =>
+  api<Review>(`/marinas/${encodeURIComponent(slug)}/reviews/`, { method: 'POST', body: data });
+
+export const deleteMyMarinaReview = (slug: string) =>
+  api(`/marinas/${encodeURIComponent(slug)}/reviews/mine/`, { method: 'DELETE' });

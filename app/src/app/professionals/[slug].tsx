@@ -174,7 +174,7 @@ export default function ProfessionalScreen() {
         </Card>
       ) : null}
 
-      <Reviews professional={p} onChange={fetchProfessional} />
+      <Reviews target={{ ...p, kind: 'professional' }} onChange={fetchProfessional} />
 
       <Card>
         <Text style={typography.label}>{t('professionals.where')}</Text>

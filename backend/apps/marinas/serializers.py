@@ -6,7 +6,9 @@ from rest_framework import serializers
 
 from apps.boats.models import Boat
 
-from .models import BerthRequest, Marina, MarinaPhoto, MarinaRate, RequestStatus
+from apps.professionals.serializers import ReviewSerializer
+
+from .models import BerthRequest, Marina, MarinaPhoto, MarinaRate, MarinaReview, RequestStatus
 
 
 def absolute(request, file):
@@ -57,6 +59,9 @@ class MarinaListSerializer(serializers.ModelSerializer):
     cover = serializers.SerializerMethodField()
     # Primera tarifa informada, para mostrar "desde ..." en el listado.
     headline_rate = serializers.SerializerMethodField()
+    # Promedio y cantidad de reseñas visibles (vienen anotados en la consulta).
+    rating = serializers.SerializerMethodField()
+    reviews_count = serializers.IntegerField(read_only=True, default=0)
 
     class Meta:
         model = Marina
@@ -76,9 +81,15 @@ class MarinaListSerializer(serializers.ModelSerializer):
             "verified",
             "cover",
             "headline_rate",
+            "rating",
+            "reviews_count",
             "latitude",
             "longitude",
         ]
+
+    def get_rating(self, marina):
+        value = getattr(marina, "rating_avg", None)
+        return round(float(value), 1) if value is not None else None
 
     def get_max_length_m(self, marina):
         return as_float(marina.max_length_m)
@@ -96,9 +107,18 @@ class MarinaListSerializer(serializers.ModelSerializer):
         return absolute(self.context.get("request"), photos[0].thumbnail or photos[0].image) if photos else None
 
 
+class MarinaReviewSerializer(ReviewSerializer):
+    """Igual que la reseña de un profesional: «is_client» es haber pedido amarre en esa marina por MSAIL."""
+
+    class Meta(ReviewSerializer.Meta):
+        model = MarinaReview
+
+
 class MarinaDetailSerializer(MarinaListSerializer):
     photos = MarinaPhotoSerializer(many=True, read_only=True)
     rates = MarinaRateSerializer(many=True, read_only=True)
+    latest_reviews = serializers.SerializerMethodField()
+    my_review = serializers.SerializerMethodField()
 
     class Meta(MarinaListSerializer.Meta):
         fields = MarinaListSerializer.Meta.fields + [
@@ -113,7 +133,24 @@ class MarinaDetailSerializer(MarinaListSerializer):
             "rates",
             "prices_updated_on",
             "price_notes",
+            "latest_reviews",
+            "my_review",
         ]
+
+    def get_latest_reviews(self, marina):
+        from apps.moderation.models import hidden_user_ids
+
+        request = self.context.get("request")
+        hidden = hidden_user_ids(request.user) if request else set()
+        reviews = marina.reviews.filter(is_visible=True).exclude(user_id__in=hidden).select_related("user")[:3]
+        return MarinaReviewSerializer(reviews, many=True, context=self.context).data
+
+    def get_my_review(self, marina):
+        request = self.context.get("request")
+        if not request or not request.user.is_authenticated:
+            return None
+        review = marina.reviews.filter(user=request.user).select_related("user").first()
+        return MarinaReviewSerializer(review, context=self.context).data if review else None
 
 
 class BerthRequestCreateSerializer(serializers.ModelSerializer):

@@ -13,6 +13,7 @@ import { Card } from '@/components/Card';
 import { EventGallery } from '@/components/EventGallery';
 import { MarinaPrices } from '@/components/MarinaPrices';
 import { MarinaServices } from '@/components/MarinaServices';
+import { Reviews, Stars } from '@/components/Reviews';
 import { Screen } from '@/components/Screen';
 import { colors, radius, spacing, typography } from '@/theme';
 import { goBack } from '@/utils/navigation';
@@ -89,6 +90,14 @@ export default function MarinaScreen() {
             .filter((p, i, all): p is string => !!p && all.indexOf(p) === i)
             .join(' · ')}
         </Text>
+        {marina.rating !== null ? (
+          <View style={styles.rating}>
+            <Stars value={marina.rating} />
+            <Text style={typography.caption}>
+              {marina.rating.toFixed(1)} · {t('reviews.count', { count: marina.reviews_count })}
+            </Text>
+          </View>
+        ) : null}
         <Button
           title={t('berth.request')}
           onPress={() =>
@@ -175,6 +184,8 @@ export default function MarinaScreen() {
           <Text style={typography.body}>{marina.description}</Text>
         </Card>
       ) : null}
+
+      <Reviews target={{ ...marina, kind: 'marina' }} onChange={fetchMarina} />
     </Screen>
   );
 }
@@ -191,6 +202,7 @@ function Stat({ icon, label, value }: { icon: IconName; label: string; value: st
 }
 
 const styles = StyleSheet.create({
+  rating: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   hero: { gap: spacing.sm, paddingVertical: spacing.xl },
   name: { ...typography.title, fontSize: 26, lineHeight: 32 },
   notice: {

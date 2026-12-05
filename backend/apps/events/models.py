@@ -544,3 +544,20 @@ class BoatTrack(models.Model):
             used = self.race.boats.exclude(pk=self.pk).count() if self.race_id else 0
             self.color = BOAT_COLORS[used % len(BOAT_COLORS)]
         super().save(*args, **kwargs)
+
+
+class EventEntry(models.Model):
+    """Un barco de MSAIL anotado por su dueño en una regata: aparece en la pestaña Flota con su posición AIS."""
+
+    event = models.ForeignKey(Event, verbose_name=_("regata"), on_delete=models.CASCADE, related_name="entries")
+    boat = models.ForeignKey("boats.Boat", verbose_name=_("embarcación"), on_delete=models.CASCADE, related_name="event_entries")
+    created_at = models.DateTimeField(_("fecha"), auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("barco anotado")
+        verbose_name_plural = _("barcos anotados")
+        ordering = ["created_at"]
+        constraints = [models.UniqueConstraint(fields=["event", "boat"], name="unique_event_entry")]
+
+    def __str__(self):
+        return f"{self.boat} · {self.event}"

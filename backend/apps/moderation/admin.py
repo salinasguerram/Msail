@@ -5,6 +5,7 @@ from django.utils.html import format_html
 from unfold.admin import ModelAdmin
 from unfold.decorators import action, display
 
+from apps.marinas.models import MarinaReview
 from apps.professionals.models import Review
 from apps.profiles.models import SailorProfile
 
@@ -41,6 +42,12 @@ class ReportAdmin(ModelAdmin):
                 return "(la reseña ya no existe)"
             url = reverse("admin:professionals_review_change", args=[review.pk])
             return format_html('{}★ sobre {}: «{}» · <a href="{}">abrir la reseña</a>', review.rating, review.professional, review.comment or "(sin comentario)", url)
+        if report.target_type == TargetType.MARINA_REVIEW:
+            review = MarinaReview.objects.filter(pk=report.target_id).select_related("marina").first()
+            if not review:
+                return "(la reseña ya no existe)"
+            url = reverse("admin:marinas_marinareview_change", args=[review.pk])
+            return format_html('{}★ sobre {}: «{}» · <a href="{}">abrir la reseña</a>', review.rating, review.marina, review.comment or "(sin comentario)", url)
         profile = SailorProfile.objects.filter(user_id=report.target_id).first()
         if not profile:
             return "(el usuario ya no tiene perfil)"
@@ -53,6 +60,8 @@ class ReportAdmin(ModelAdmin):
         for report in queryset:
             if report.target_type == TargetType.REVIEW:
                 Review.objects.filter(pk=report.target_id).update(is_visible=False)
+            elif report.target_type == TargetType.MARINA_REVIEW:
+                MarinaReview.objects.filter(pk=report.target_id).update(is_visible=False)
             else:
                 # El perfil pasa a privado: deja de verse en Tripulaciones y en los perfiles públicos.
                 SailorProfile.objects.filter(user_id=report.target_id).update(is_public=False, available_as_crew=False)

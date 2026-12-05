@@ -11,7 +11,7 @@ from unfold.decorators import display
 
 from apps.core.images import thumbnail_html
 
-from .models import BerthRequest, Marina, MarinaPhoto, MarinaRate, RequestStatus
+from .models import BerthRequest, Marina, MarinaPhoto, MarinaRate, MarinaReview, RequestStatus
 from .requests import notify_response
 
 
@@ -222,3 +222,37 @@ class BerthRequestAdmin(ModelAdmin):
     @admin.action(description="Rechazar (y avisar al navegante)", permissions=["change"])
     def reject(self, request, queryset):
         self._answer(request, queryset, RequestStatus.REJECTED, "La marina no tiene lugar para esas fechas.")
+
+
+@admin.register(MarinaReview)
+class MarinaReviewAdmin(ModelAdmin):
+    list_display = ["created_at", "marina", "author", "rating_stars", "short_comment", "is_visible"]
+    list_filter = ["is_visible", "rating"]
+    search_fields = ["marina__name", "comment", "user__email"]
+    list_select_related = ["marina", "user"]
+    readonly_fields = ["marina", "user", "rating", "comment", "created_at", "updated_at"]
+    fields = ["is_visible", "marina", "user", "rating", "comment", "created_at", "updated_at"]
+    actions = ["hide", "show"]
+
+    def has_add_permission(self, request):
+        return False  # las escriben los navegantes desde la app
+
+    @admin.display(description="Navegante")
+    def author(self, obj):
+        return obj.user.email
+
+    @admin.display(description="Puntaje", ordering="rating")
+    def rating_stars(self, obj):
+        return "★" * obj.rating + "☆" * (5 - obj.rating)
+
+    @admin.display(description="Comentario")
+    def short_comment(self, obj):
+        return (obj.comment[:80] + "…") if len(obj.comment) > 80 else obj.comment
+
+    @admin.action(description="Ocultar de la app", permissions=["change"])
+    def hide(self, request, queryset):
+        self.message_user(request, f"{queryset.update(is_visible=False)} reseña(s) ocultadas.", messages.SUCCESS)
+
+    @admin.action(description="Volver a mostrar", permissions=["change"])
+    def show(self, request, queryset):
+        self.message_user(request, f"{queryset.update(is_visible=True)} reseña(s) visibles.", messages.SUCCESS)

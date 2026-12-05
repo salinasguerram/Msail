@@ -19,7 +19,7 @@ from unfold.decorators import action, display
 from apps.core.images import thumbnail_html
 
 from . import results_import
-from .models import BoatTrack, Event, RaceTrack, EventCategory, EventDocument, EventMedia, EventResult, EventStatus, MediaKind
+from .models import BoatTrack, Event, EventEntry, RaceTrack, EventCategory, EventDocument, EventMedia, EventResult, EventStatus, MediaKind
 
 STATUS_LABELS = {
     EventStatus.UPCOMING: "Próxima",
@@ -61,6 +61,19 @@ class EventResultInline(TabularInline):
             event_id = request.resolver_match.kwargs.get("object_id")
             kwargs["queryset"] = EventCategory.objects.filter(event_id=event_id) if event_id else EventCategory.objects.none()
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+
+class EventEntryInline(TabularInline):
+    """Barcos de MSAIL que sus dueños anotaron en la regata (se ven en la pestaña Flota)."""
+
+    model = EventEntry
+    extra = 0
+    fields = ["boat", "created_at"]
+    readonly_fields = ["boat", "created_at"]
+    verbose_name_plural = "Barcos de MSAIL anotados (los anotan sus dueños desde la app)"
+
+    def has_add_permission(self, request, obj=None):
+        return False
 
 
 class EventMediaInline(TabularInline):
@@ -169,7 +182,7 @@ class EventAdmin(ModelAdmin):
     filter_horizontal = ["boat_classes"]
     date_hierarchy = "start_date"
     ordering = ["-start_date"]
-    inlines = [EventCategoryInline, EventDocumentInline, EventResultInline, EventMediaInline]
+    inlines = [EventCategoryInline, EventDocumentInline, EventResultInline, EventEntryInline, EventMediaInline]
     readonly_fields = ["app_link"]
     actions = ["publish", "unpublish", "duplicate_next_year"]
     actions_detail = ["upload_photos_action", "import_results_action"]

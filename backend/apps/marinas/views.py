@@ -1,19 +1,26 @@
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Avg, Count, Q
 from django.utils.translation import gettext as _
 from rest_framework import generics, permissions, serializers, status
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.core.params import is_id
 from apps.core.throttles import SuccessOnlyThrottle
 from apps.core.text import normalize
 
-from .models import SERVICE_KEYS, BerthRequest, Marina, PlaceKind, RequestStatus
+from .models import SERVICE_KEYS, BerthRequest, Marina, MarinaReview, PlaceKind, RequestStatus
 from .requests import request_created
-from .serializers import BerthRequestCreateSerializer, BerthRequestSerializer, MarinaDetailSerializer, MarinaListSerializer
+from .serializers import (
+    BerthRequestCreateSerializer,
+    BerthRequestSerializer,
+    MarinaDetailSerializer,
+    MarinaListSerializer,
+    MarinaReviewSerializer,
+)
 
 
 def parse_meters(value, name):
@@ -30,7 +37,15 @@ def parse_meters(value, name):
 
 
 def published_marinas():
-    return Marina.objects.filter(is_published=True).select_related("country", "region").prefetch_related("photos", "rates")
+    return (
+        Marina.objects.filter(is_published=True)
+        .select_related("country", "region")
+        .prefetch_related("photos", "rates")
+        .annotate(
+            rating_avg=Avg("reviews__rating", filter=Q(reviews__is_visible=True)),
+            reviews_count=Count("reviews", filter=Q(reviews__is_visible=True), distinct=True),
+        )
+    )
 
 
 class MarinaListView(generics.ListAPIView):
@@ -140,3 +155,56 @@ class CancelBerthRequestView(APIView):
         berth_request.status = RequestStatus.CANCELLED
         berth_request.save(update_fields=["status", "updated_at"])
         return Response(BerthRequestSerializer(berth_request).data)
+
+
+def get_published_marina(slug):
+    from django.shortcuts import get_object_or_404
+
+    return get_object_or_404(Marina, slug=slug, is_published=True)
+
+
+class MarinaReviewListCreateView(generics.ListCreateAPIView):
+    """
+    GET: reseñas visibles de la marina (públicas).
+    POST: dejar o actualizar mi reseña (requiere sesión con el email verificado; una por navegante).
+    """
+
+    serializer_class = MarinaReviewSerializer
+    throttle_scope = "review"
+
+    def get_permissions(self):
+        return [permissions.AllowAny()] if self.request.method == "GET" else [permissions.IsAuthenticated()]
+
+    def get_throttles(self):
+        return [ScopedRateThrottle()] if self.request.method == "POST" else []
+
+    def get_queryset(self):
+        from apps.moderation.models import hidden_user_ids
+
+        reviews = get_published_marina(self.kwargs["slug"]).reviews.filter(is_visible=True)
+        return reviews.exclude(user_id__in=hidden_user_ids(self.request.user)).select_related("user")
+
+    def create(self, request, *args, **kwargs):
+        marina = get_published_marina(kwargs["slug"])
+        if not request.user.email_verified:
+            return Response({"detail": _("Verificá tu email para dejar una reseña.")}, status=status.HTTP_403_FORBIDDEN)
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if "rating" not in serializer.validated_data:
+            return Response({"rating": [_("Elegí un puntaje de 1 a 5.")]}, status=status.HTTP_400_BAD_REQUEST)
+        review, created = MarinaReview.objects.update_or_create(
+            marina=marina,
+            user=request.user,
+            defaults={"rating": serializer.validated_data["rating"], "comment": serializer.validated_data.get("comment", "").strip()},
+        )
+        return Response(self.get_serializer(review).data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+
+class MyMarinaReviewView(APIView):
+    """Borrar mi reseña de una marina."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request, slug):
+        deleted, _count = MarinaReview.objects.filter(marina=get_published_marina(slug), user=request.user).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT if deleted else status.HTTP_404_NOT_FOUND)

@@ -199,6 +199,8 @@ class EventAdminTests(TestCase):
             "results-INITIAL_FORMS": "0",
             "media-TOTAL_FORMS": "0",
             "media-INITIAL_FORMS": "0",
+            "entries-TOTAL_FORMS": "0",
+            "entries-INITIAL_FORMS": "0",
         }
         data.update(overrides)
         return data

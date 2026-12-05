@@ -190,6 +190,39 @@ export type RaceTrack = {
   }[];
 };
 
+/** Barco de MSAIL en la flota de una regata, con su posición AIS (si el dueño la comparte). */
+export type FleetBoat = {
+  id: number;
+  name: string;
+  sail_number: string;
+  color: string;
+  is_mine: boolean;
+  has_ais: boolean;
+  position_visible: boolean;
+  /** Recorrido [lat, lng] guardado durante la regata. */
+  track: [number, number][];
+  pos: [number, number] | null;
+  cog: number | null;
+  speed: number | null;
+  received: string | null;
+};
+
+export type EventFleet = {
+  status: EventStatus;
+  ais_enabled: boolean;
+  /** Se pueden anotar barcos (la regata no terminó). */
+  can_enter: boolean;
+  boats: FleetBoat[];
+  /** Mis barcos (con sesión) y si ya están anotados. */
+  my_boats: { id: number; name: string; entered: boolean; has_mmsi: boolean }[];
+};
+
+export const getEventFleet = (slug: string) => api<EventFleet>(`/events/${encodeURIComponent(slug)}/fleet/`);
+
+/** Anotar o sacar mi barco de la flota de la regata. */
+export const setFleetEntry = (slug: string, boat: number, entered: boolean) =>
+  api<EventFleet>(`/events/${encodeURIComponent(slug)}/fleet/`, { method: entered ? 'POST' : 'DELETE', body: { boat } });
+
 export const getRaceTrack = (id: number | string) => api<RaceTrack>(`/events/tracks/${id}/`, { auth: false });
 
 // Con token si hay sesión, para saber si la sigo.

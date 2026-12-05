@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { deleteMyReview, getReviews, saveReview, type ProfessionalDetail, type Review } from '@/api/professionals';
+import { deleteMyMarinaReview, getMarinaReviews, saveMarinaReview } from '@/api/marinas';
+import { deleteMyReview, getReviews, saveReview, type Review } from '@/api/professionals';
 import { useAuth } from '@/auth/AuthContext';
 import { errorMessage } from '@/auth/errors';
 import { Button } from '@/components/Button';
@@ -47,7 +48,22 @@ function StarInput({ value, onChange }: { value: number; onChange: (n: number) =
   );
 }
 
-function ReviewItem({ review, onBlocked }: { review: Review; onBlocked: () => void }) {
+/** Lo reseñable: un profesional o una marina (los dos traen promedio, cantidad, las últimas y la mía). */
+export type ReviewTarget = {
+  kind: 'professional' | 'marina';
+  slug: string;
+  rating: number | null;
+  reviews_count: number;
+  latest_reviews: Review[];
+  my_review: Review | null;
+};
+
+const REVIEW_API = {
+  professional: { list: getReviews, save: saveReview, remove: deleteMyReview, path: '/professionals/', report: 'review' as const, client: 'reviews.client' as const, placeholder: 'reviews.commentPlaceholder' as const },
+  marina: { list: getMarinaReviews, save: saveMarinaReview, remove: deleteMyMarinaReview, path: '/marinas/', report: 'marina_rev' as const, client: 'reviews.clientMarina' as const, placeholder: 'reviews.commentPlaceholderMarina' as const },
+};
+
+function ReviewItem({ review, kind, onBlocked }: { review: Review; kind: ReviewTarget['kind']; onBlocked: () => void }) {
   const { t, i18n } = useTranslation();
   const date = new Date(review.created_at).toLocaleDateString(i18n.language, { month: 'short', year: 'numeric' });
   return (
@@ -58,19 +74,20 @@ function ReviewItem({ review, onBlocked }: { review: Review; onBlocked: () => vo
         {review.is_client ? (
           <View style={styles.badge}>
             <Ionicons name="checkmark-circle" size={12} color={colors.success} />
-            <Text style={styles.badgeText}>{t('reviews.client')}</Text>
+            <Text style={styles.badgeText}>{t(REVIEW_API[kind].client)}</Text>
           </View>
         ) : null}
         <Text style={[typography.caption, { marginLeft: 'auto' }]}>{date}</Text>
-        {review.is_mine ? null : <ModerationMenu userId={review.author_id} name={review.author} reviewId={review.id} onBlocked={onBlocked} />}
+        {review.is_mine ? null : <ModerationMenu userId={review.author_id} name={review.author} reviewId={review.id} reviewType={REVIEW_API[kind].report} onBlocked={onBlocked} />}
       </View>
       {review.comment ? <Text style={typography.body}>{review.comment}</Text> : null}
     </View>
   );
 }
 
-/** Reseñas del profesional: promedio, las últimas, "ver todas" y el formulario para dejar la mía. */
-export function Reviews({ professional, onChange }: { professional: ProfessionalDetail; onChange: () => void }) {
+/** Reseñas de un profesional o una marina: promedio, las últimas, "ver todas" y el formulario para dejar la mía. */
+export function Reviews({ target: professional, onChange }: { target: ReviewTarget; onChange: () => void }) {
+  const calls = REVIEW_API[professional.kind];
   const { t } = useTranslation();
   const { user } = useAuth();
   const { confirm, notify } = useDialogs();
@@ -86,7 +103,7 @@ export function Reviews({ professional, onChange }: { professional: Professional
 
   function startEditing() {
     if (!user) {
-      router.push({ pathname: '/login', params: { next: `/professionals/${professional.slug}` } });
+      router.push({ pathname: '/login', params: { next: `${calls.path}${professional.slug}` } });
       return;
     }
     setRating(mine?.rating ?? 0);
@@ -102,7 +119,7 @@ export function Reviews({ professional, onChange }: { professional: Professional
     }
     setSaving(true);
     try {
-      await saveReview(professional.slug, { rating, comment: comment.trim() });
+      await calls.save(professional.slug, { rating, comment: comment.trim() });
       notify(t('reviews.saved'));
       setEditing(false);
       setAll(null);
@@ -118,7 +135,7 @@ export function Reviews({ professional, onChange }: { professional: Professional
     const ok = await confirm({ title: t('reviews.confirmDelete'), confirmLabel: t('reviews.delete'), destructive: true });
     if (!ok) return;
     try {
-      await deleteMyReview(professional.slug);
+      await calls.remove(professional.slug);
       notify(t('reviews.deleted'));
       setEditing(false);
       setAll(null);
@@ -142,14 +159,14 @@ export function Reviews({ professional, onChange }: { professional: Professional
       )}
 
       {reviews.map((review) => (
-        <ReviewItem key={review.id} review={review} onBlocked={onChange} />
+        <ReviewItem key={review.id} review={review} kind={professional.kind} onBlocked={onChange} />
       ))}
       {all === null && professional.reviews_count > professional.latest_reviews.length ? (
         <Button
           title={t('reviews.seeAll', { count: professional.reviews_count })}
           variant="ghost"
           onPress={() =>
-            getReviews(professional.slug)
+            calls.list(professional.slug)
               .then((page) => setAll(page.results))
               .catch(() => {})
           }
@@ -165,7 +182,7 @@ export function Reviews({ professional, onChange }: { professional: Professional
             value={comment}
             onChangeText={setComment}
             multiline
-            placeholder={t('reviews.commentPlaceholder')}
+            placeholder={t(calls.placeholder)}
           />
           {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
           <Button title={t('reviews.publish')} onPress={submit} loading={saving} />

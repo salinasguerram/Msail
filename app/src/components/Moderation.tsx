@@ -23,12 +23,15 @@ export function ModerationMenu({
   userId,
   name,
   reviewId,
+  reviewType = 'review',
   onBlocked,
 }: {
   userId: number;
   name: string;
   /** Si es una reseña, se reporta la reseña; si no, el perfil. */
   reviewId?: number;
+  /** Qué tipo de reseña: de un profesional («review») o de una marina («marina_rev»). */
+  reviewType?: 'review' | 'marina_rev';
   onBlocked?: () => void;
 }) {
   const { t } = useTranslation();
@@ -59,7 +62,7 @@ export function ModerationMenu({
         if (!reason) return;
         await api('/moderation/reports/', {
           method: 'POST',
-          body: { target_type: reviewId ? 'review' : 'user', target_id: reviewId ?? userId, reason },
+          body: { target_type: reviewId ? reviewType : 'user', target_id: reviewId ?? userId, reason },
         });
         notify(t('moderation.reported'));
       } else if (picked === 'block') {

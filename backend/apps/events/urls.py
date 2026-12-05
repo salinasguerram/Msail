@@ -10,4 +10,5 @@ urlpatterns = [
     path("<slug:slug>/", views.EventDetailView.as_view(), name="detail"),
     path("<slug:slug>/media/", views.EventMediaView.as_view(), name="media"),
     path("<slug:slug>/follow/", views.EventFollowView.as_view(), name="follow"),
+    path("<slug:slug>/fleet/", views.EventFleetView.as_view(), name="fleet"),
 ]

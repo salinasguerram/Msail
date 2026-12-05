@@ -176,3 +176,24 @@ class BoatPhoto(models.Model):
 
     def __str__(self):
         return self.caption or f"Foto {self.pk}"
+
+
+class BoatPosition(models.Model):
+    """Una posición AIS del barco. Se guarda cada una que llega, para dibujar su recorrido en las regatas."""
+
+    boat = models.ForeignKey(Boat, verbose_name=_("embarcación"), on_delete=models.CASCADE, related_name="positions")
+    lat = models.FloatField()
+    lng = models.FloatField()
+    speed = models.FloatField(null=True, blank=True)  # nudos
+    course = models.FloatField(null=True, blank=True)  # grados
+    received = models.DateTimeField(_("recibida"))
+
+    class Meta:
+        verbose_name = _("posición AIS")
+        verbose_name_plural = _("posiciones AIS")
+        ordering = ["received"]
+        constraints = [models.UniqueConstraint(fields=["boat", "received"], name="unique_boat_position_time")]
+        indexes = [models.Index(fields=["boat", "received"], name="boat_position_time_idx")]
+
+    def __str__(self):
+        return f"{self.boat} · {self.received:%Y-%m-%d %H:%M}"

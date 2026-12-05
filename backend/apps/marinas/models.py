@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -296,3 +296,32 @@ class BerthRequest(models.Model):
             errors["draft_m"] = _("La marina tiene %(max)s m de profundidad.") % {"max": self.marina.max_draft_m}
         if errors:
             raise ValidationError(errors)
+
+
+class MarinaReview(models.Model):
+    """Reseña de un navegante sobre una marina (una por navegante; se puede editar). Como las de los profesionales."""
+
+    marina = models.ForeignKey(Marina, verbose_name=_("marina"), on_delete=models.CASCADE, related_name="reviews")
+    user = models.ForeignKey("accounts.User", verbose_name=_("navegante"), on_delete=models.CASCADE, related_name="marina_reviews")
+    rating = models.PositiveSmallIntegerField(_("puntaje"), validators=[MinValueValidator(1), MaxValueValidator(5)])
+    comment = models.TextField(_("comentario"), max_length=1500, blank=True)
+    is_visible = models.BooleanField(_("visible"), default=True, help_text=_("Desmarcalo para ocultar una reseña inapropiada."))
+    created_at = models.DateTimeField(_("fecha"), auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _("reseña de marina")
+        verbose_name_plural = _("reseñas de marinas")
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["marina", "user"], name="one_marina_review_per_user"),
+            models.CheckConstraint(condition=models.Q(rating__gte=1, rating__lte=5), name="marina_review_rating_1_5"),
+        ]
+
+    def __str__(self):
+        return f"{self.rating}★ · {self.marina}"
+
+    @property
+    def is_client(self):
+        """Pidió amarre en esta marina por MSAIL (se muestra como «pidió amarre por MSAIL»)."""
+        return BerthRequest.objects.filter(marina_id=self.marina_id, user_id=self.user_id).exists()

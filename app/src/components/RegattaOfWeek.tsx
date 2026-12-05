@@ -76,12 +76,14 @@ export function RegattaOfWeek({ news }: { news?: FeedItem[] | null }) {
       .map((item) => ({ key: item.key, kicker: t('explore.sailingNews'), live: false, title: item.title, subtitle: item.subtitle, image: item.image, href: item.href })),
   ];
   const count = slides.length;
+  // Pasa sola cada 6 s; al tocar una flecha o un puntito, el tiempo vuelve a empezar.
   useEffect(() => {
     if (count < 2) return undefined;
     const timer = setInterval(() => setIndex((i) => (i + 1) % count), ROTATE_MS);
     return () => clearInterval(timer);
-  }, [count]);
+  }, [count, index]);
   const slide = slides[index % Math.max(count, 1)];
+  const go = (step: number) => setIndex((i) => (i + step + count) % count);
   if (!slide) return null;
   const isNews = slide.kicker === t('explore.sailingNews');
 
@@ -129,9 +131,29 @@ export function RegattaOfWeek({ news }: { news?: FeedItem[] | null }) {
           </View>
         ) : null}
       </View>
-      <View style={styles.chevron}>
-        <Ionicons name="chevron-forward" size={22} color="#fff" />
-      </View>
+      {/* Flechas para pasar a la anterior o a la siguiente sin abrirla. */}
+      {count > 1 ? (
+        <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('explore.previousSlide')}
+            hitSlop={6}
+            onPress={() => go(-1)}
+            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.arrow, styles.arrowLeft, (pressed || hovered) && styles.arrowActive]}
+          >
+            <Ionicons name="chevron-back" size={20} color="#fff" />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('explore.nextSlide')}
+            hitSlop={6}
+            onPress={() => go(1)}
+            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.arrow, styles.arrowRight, (pressed || hovered) && styles.arrowActive]}
+          >
+            <Ionicons name="chevron-forward" size={20} color="#fff" />
+          </Pressable>
+        </>
+      ) : null}
     </Pressable>
   );
 }
@@ -149,7 +171,8 @@ const styles = StyleSheet.create({
   },
   shadeLeft: { position: 'absolute', top: 0, bottom: 0, left: 0, right: '45%', backgroundColor: 'rgba(5,11,24,0.78)' },
   shadeMid: { position: 'absolute', top: 0, bottom: 0, left: '55%', right: '20%', backgroundColor: 'rgba(5,11,24,0.4)' },
-  body: { flex: 1, paddingHorizontal: spacing.lg, gap: 2 },
+  // Lugar a los costados para las flechas.
+  body: { flex: 1, paddingLeft: 44, paddingRight: 48, gap: 2 },
   kicker: { color: '#c9d6ee', fontSize: 10, fontWeight: '700', letterSpacing: 1.4 },
   title: { color: '#fff', fontFamily: fonts.heading, fontSize: 16, textTransform: 'uppercase', letterSpacing: 0.3, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 6 },
   newsTitle: { fontSize: 15, textTransform: 'none', letterSpacing: 0 },
@@ -157,5 +180,20 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', gap: 5, marginTop: spacing.xs },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.35)' },
   dotActive: { width: 16, backgroundColor: colors.primary },
-  chevron: { paddingHorizontal: spacing.md },
+  arrow: {
+    position: 'absolute',
+    top: '50%',
+    marginTop: -16,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(5,11,24,0.55)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.25)',
+  },
+  arrowLeft: { left: 6 },
+  arrowRight: { right: 6 },
+  arrowActive: { backgroundColor: 'rgba(47,140,255,0.85)' },
 });

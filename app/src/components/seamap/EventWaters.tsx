@@ -4,8 +4,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { getRaceTrack, type EventDetail, type RaceTrack } from '@/api/events';
+import { getEventFleet, getRaceTrack, setFleetEntry, type EventDetail, type EventFleet, type RaceTrack } from '@/api/events';
 import { getArea, type AreaForecast } from '@/api/weather';
+import { useAuth } from '@/auth/AuthContext';
+import { errorMessage } from '@/auth/errors';
+import { useDialogs } from '@/components/Dialogs';
 import { WIND_SCALE } from '@/components/globe/globeHtml';
 import { colors, fonts, radius, spacing } from '@/theme';
 import { trackingProvider } from '@/utils/tracking';
@@ -21,6 +24,8 @@ const MODES: { key: SeaMapMode; icon: 'map-outline' | 'flag-outline' | 'boat-out
 /** Horas del viento que se pueden elegir: ahora y cada 3 horas (como el boceto: Ahora · 12:00 · 15:00 · 18:00). */
 const WIND_STEPS = [0, 3, 6, 9];
 const PLAY_MS = 1600;
+/** Con la regata en curso, la flota de MSAIL se actualiza cada 5 minutos (lo mismo que tarda en cambiar la posición AIS). */
+const FLEET_REFRESH_MS = 5 * 60 * 1000;
 
 /** Hora del pronóstico (viene en UTC, con o sin «Z» o «+00:00») a milisegundos. */
 function parseTime(time: string) {
@@ -78,6 +83,11 @@ export function EventWaters({ event }: { event: EventDetail }) {
   const [playing, setPlaying] = useState(false);
   const [race, setRace] = useState<RaceTrack | null>(null);
   const [focusBoat, setFocusBoat] = useState<number | null>(null);
+  // Barcos de MSAIL en la regata (anotados por sus dueños o en los resultados), con su posición AIS.
+  const [fleet, setFleet] = useState<EventFleet | null>(null);
+  const [entering, setEntering] = useState<number | null>(null);
+  const { user } = useAuth();
+  const { notify } = useDialogs();
   const lat = Number(event.latitude);
   const lng = Number(event.longitude);
   const firstTrack = event.tracks?.[0]?.id ?? null;
@@ -108,6 +118,34 @@ export function EventWaters({ event }: { event: EventDetail }) {
     };
   }, [mode, race, firstTrack]);
 
+  // Flota de MSAIL: se pide al abrir la pestaña y, con la regata en curso, se actualiza sola.
+  useEffect(() => {
+    if (mode !== 'fleet') return undefined;
+    let active = true;
+    const load = () =>
+      getEventFleet(event.slug)
+        .then((data) => active && setFleet(data))
+        .catch(() => {});
+    load();
+    const timer = event.status === 'live' ? setInterval(load, FLEET_REFRESH_MS) : null;
+    return () => {
+      active = false;
+      if (timer) clearInterval(timer);
+    };
+  }, [mode, event.slug, event.status, user?.id]);
+
+  async function toggleEntry(boat: number, entered: boolean) {
+    setEntering(boat);
+    try {
+      setFleet(await setFleetEntry(event.slug, boat, entered));
+      notify(t(entered ? 'waters.entered' : 'waters.left'));
+    } catch (e) {
+      notify(errorMessage(e, t), 'error');
+    } finally {
+      setEntering(null);
+    }
+  }
+
   // Columnas del pronóstico más cercanas a ahora, +3, +6 y +9 h (el pronóstico puede venir cada 1 o cada 3 horas).
   const hours = useMemo(() => {
     if (!area || !area.times.length) return [];
@@ -128,7 +166,25 @@ export function EventWaters({ event }: { event: EventDetail }) {
     () => (area ? area.points.map((p) => ({ lat: p.lat, lng: p.lng, speed: p.wind[column] ?? null, direction: p.wind_dir[column] ?? null })) : null),
     [area, column],
   );
-  const boats = useMemo(() => (race ? toBoats(race) : []), [race]);
+  // El track oficial de la carrera (GPX) tiene prioridad; si no hay, los barcos de MSAIL con posición AIS.
+  const msailBoats = useMemo<SeaMapBoat[]>(
+    () =>
+      (fleet?.boats ?? [])
+        .filter((b) => b.pos)
+        .map((b) => ({ id: b.id, name: b.name || b.sail_number, color: b.color, track: b.track, pos: b.pos, cog: b.cog, speed: b.speed })),
+    [fleet],
+  );
+  const boats = useMemo(() => (race ? toBoats(race) : msailBoats), [race, msailBoats]);
+  const showMsail = mode === 'fleet' && firstTrack === null;
+  const fleetNotice = !fleet
+    ? null
+    : fleet.boats.length === 0
+      ? null
+      : fleet.status === 'upcoming'
+        ? t('waters.fleetUpcoming', { count: fleet.boats.length })
+        : msailBoats.length === 0
+          ? t('waters.fleetNoPositions')
+          : null;
 
   useEffect(() => {
     if (!playing || hours.length < 2) return undefined;
@@ -213,11 +269,12 @@ export function EventWaters({ event }: { event: EventDetail }) {
             {areaError ? <Text style={styles.noticeText}>{t('waters.windError')}</Text> : <ActivityIndicator color={colors.primary} />}
           </View>
         ) : null}
-        {mode === 'fleet' && firstTrack === null ? (
+        {showMsail && msailBoats.length === 0 ? (
           <View style={styles.notice}>
             <Ionicons name="boat-outline" size={26} color={colors.textMuted} />
             <Text style={styles.noticeText}>
-              {event.live_tracking ? t('waters.trackingHere', { provider: trackingProvider(event.live_tracking) }) : t('waters.noFleet')}
+              {fleetNotice ??
+                (event.live_tracking ? t('waters.trackingHere', { provider: trackingProvider(event.live_tracking) }) : t('waters.noFleet'))}
             </Text>
           </View>
         ) : null}
@@ -287,6 +344,48 @@ export function EventWaters({ event }: { event: EventDetail }) {
             );
           })}
         </ScrollView>
+      ) : null}
+      {/* Barcos de MSAIL sin posición en el mapa: igual se listan, con el motivo. */}
+      {showMsail && fleet && fleet.boats.some((b) => !b.pos) ? (
+        <View style={styles.fleetList}>
+          {fleet.boats
+            .filter((b) => !b.pos)
+            .map((b) => (
+              <View key={b.id} style={styles.boatChip}>
+                <View style={styles.boatName}>
+                  <View style={[styles.boatDot, { backgroundColor: b.color }]} />
+                  <Text style={styles.boatText} numberOfLines={1}>
+                    {b.name}
+                  </Text>
+                </View>
+                <Text style={styles.boatSpeed}>
+                  {!b.position_visible ? t('waters.positionPrivate') : !b.has_ais ? t('waters.noAis') : t('waters.noPosition')}
+                </Text>
+              </View>
+            ))}
+        </View>
+      ) : null}
+      {/* Anotar mi barco en la regata (hasta que termine). */}
+      {showMsail && user && fleet?.can_enter && fleet.my_boats.length ? (
+        <View style={styles.entry}>
+          <Text style={styles.entryTitle}>{t('waters.enterTitle')}</Text>
+          <View style={styles.fleetList}>
+            {fleet.my_boats.map((b) => (
+              <Pressable
+                key={b.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: b.entered, busy: entering === b.id }}
+                disabled={entering !== null}
+                onPress={() => toggleEntry(b.id, !b.entered)}
+                style={[styles.entryChip, b.entered && styles.entryChipOn]}
+              >
+                <Ionicons name={b.entered ? 'checkmark-circle' : 'add-circle-outline'} size={16} color={b.entered ? '#fff' : colors.primary} />
+                <Text style={[styles.entryText, b.entered && { color: '#fff' }]}>{b.name}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text style={styles.caption}>{t(fleet.my_boats.some((b) => !b.has_mmsi) ? 'waters.enterHintMmsi' : 'waters.enterHint')}</Text>
+        </View>
       ) : null}
       {mode === 'fleet' && race?.is_demo ? <Text style={styles.caption}>{t('track.demo')}</Text> : null}
       {mode === 'chart' ? <Text style={styles.caption}>{t('waters.chartNote')}</Text> : null}
@@ -361,6 +460,12 @@ const styles = StyleSheet.create({
   hourActive: { borderWidth: 1, borderColor: colors.primary },
   hourText: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
   fleet: { gap: spacing.sm },
+  fleetList: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  entry: { gap: spacing.sm, paddingTop: spacing.xs },
+  entryTitle: { color: colors.text, fontFamily: fonts.semibold, fontSize: 14 },
+  entryChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.primary },
+  entryChipOn: { backgroundColor: colors.primary },
+  entryText: { color: colors.primary, fontWeight: '600', fontSize: 13 },
   boatChip: { minWidth: 92, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, gap: 2 },
   boatName: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   boatDot: { width: 9, height: 9, borderRadius: 5 },

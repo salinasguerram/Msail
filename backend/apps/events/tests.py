@@ -336,3 +336,69 @@ class RaceTrackTests(CalendarTestCase):
         RaceTrack.objects.update(is_published=False)
         self.assertEqual(self.client.get(f"/api/events/tracks/{tracks[0]['id']}/").status_code, 404)
         self.assertEqual(self.client.get(f"/api/events/{self.live.slug}/").data["tracks"], [])
+
+
+class EventFleetTests(CalendarTestCase):
+    """Barcos de MSAIL en la flota de una regata, con su posición AIS (servicio simulado)."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        from apps.boats.models import Boat
+
+        User = get_user_model()
+        self.owner = User.objects.create_user(email="dueno@example.com", password="vela-segura-123", first_name="Dana")
+        self.other = User.objects.create_user(email="otro@example.com", password="vela-segura-123")
+        self.boat = Boat.objects.create(owner=self.owner, name="Viento Sur", mmsi="725000123", share_position=True)
+        self.private = Boat.objects.create(owner=self.owner, name="Privado", mmsi="725000124")
+
+    def fleet(self, event):
+        return self.client.get(f"/api/events/{event.slug}/fleet/").data
+
+    def test_owner_enters_and_leaves_until_it_finishes(self):
+        url = f"/api/events/{self.live.slug}/fleet/"
+        self.assertEqual(self.client.post(url, {"boat": self.boat.pk}, format="json").status_code, 401)
+        self.client.force_authenticate(self.other)
+        self.assertEqual(self.client.post(url, {"boat": self.boat.pk}, format="json").status_code, 404)  # no es suyo
+        self.client.force_authenticate(self.owner)
+        data = self.client.post(url, {"boat": self.boat.pk}, format="json").data
+        self.assertEqual([b["name"] for b in data["boats"]], ["Viento Sur"])
+        self.assertTrue(next(b for b in data["my_boats"] if b["id"] == self.boat.pk)["entered"])
+        data = self.client.delete(url, {"boat": self.boat.pk}, format="json").data
+        self.assertEqual(data["boats"], [])
+        past = self.client.post(f"/api/events/{self.past.slug}/fleet/", {"boat": self.boat.pk}, format="json")
+        self.assertEqual(past.status_code, 400)
+
+    def test_live_refreshes_positions_and_finished_keeps_the_track(self):
+        from datetime import timedelta
+        from unittest import mock
+
+        from django.test import override_settings
+
+        from apps.boats.models import BoatPosition
+
+        from .models import EventEntry, EventResult
+
+        EventEntry.objects.create(event=self.live, boat=self.boat)
+        EventEntry.objects.create(event=self.live, boat=self.private)
+        now = timezone.now().replace(microsecond=0)
+        rows = [{"mmsi": "725000123", "lat": -33.0, "lng": -71.6, "speed": 7.5, "course": 200, "received": now.isoformat()}]
+        response = mock.Mock(content=b"{}")
+        response.json.return_value = {"status": "success", "data": rows}
+        with override_settings(MYSHIPTRACKING_API_KEY="test"), mock.patch("apps.boats.ais.requests.get", return_value=response) as get:
+            data = self.fleet(self.live)
+        # Solo se pide la del barco que comparte la posición (el privado no lo ve un visitante).
+        self.assertEqual(get.call_args.kwargs["params"]["mmsi"], "725000123")
+        boats = {b["name"]: b for b in data["boats"]}
+        self.assertEqual(boats["Viento Sur"]["pos"], [-33.0, -71.6])
+        self.assertEqual(boats["Viento Sur"]["speed"], 7.5)
+        self.assertIsNone(boats["Privado"]["pos"])
+        self.assertFalse(boats["Privado"]["position_visible"])
+
+        # Regata terminada: queda el recorrido guardado durante la regata; un barco de los resultados también aparece.
+        BoatPosition.objects.create(boat=self.boat, lat=-33.1, lng=-71.7, received=timezone.make_aware(
+            timezone.datetime.combine(self.past.start_date, timezone.datetime.min.time())) + timedelta(hours=12))
+        EventResult.objects.create(event=self.past, boat_name="Viento Sur", boat=self.boat, position=1)
+        finished = {b["name"]: b for b in self.fleet(self.past)["boats"]}
+        self.assertEqual(finished["Viento Sur"]["track"], [[-33.1, -71.7]])
+        self.assertFalse(self.fleet(self.past)["can_enter"])
