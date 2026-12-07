@@ -6,6 +6,8 @@
  * barlovento-sotavento). Lo que le falta para llegar sale de ahí.
  */
 
+import { shortDistanceNm as nm } from '@/utils/geo';
+
 /** [segundos UNIX, latitud, longitud] */
 export type TrackPoint = [number, number, number];
 export type RankedBoat = { id: number; points: TrackPoint[] };
@@ -39,11 +41,6 @@ export type Standing = {
 const FINISH_NM = 0.3;
 /** Cuántos puntos hacia adelante del recorrido de referencia se buscan por cada punto del barco. */
 const WINDOW = 120;
-
-/** Millas náuticas entre dos puntos (plano: alcanza para tramos cortos). */
-export function nm(la1: number, lo1: number, la2: number, lo2: number) {
-  return Math.hypot((la2 - la1) * 60, (lo2 - lo1) * 60 * Math.cos((la1 * Math.PI) / 180));
-}
 
 /** Último índice con tiempo <= t (búsqueda binaria). */
 export function indexAt(points: TrackPoint[], t: number) {

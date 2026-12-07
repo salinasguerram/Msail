@@ -6,7 +6,7 @@ from pathlib import Path
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from PIL import Image
 from rest_framework.test import APITestCase
 
@@ -188,3 +188,18 @@ class CronTests(TestCase):
     @override_settings(CRON_SECRET="")
     def test_disabled_without_secret(self):
         self.assertEqual(self.client.get(self.URL, HTTP_AUTHORIZATION="Bearer ").status_code, 401)
+
+
+class GeoTests(SimpleTestCase):
+    """Las cuentas del mapa compartidas (apps.core.geo)."""
+
+    def test_distances_and_bearing(self):
+        from apps.core.geo import bearing, distance_km, distance_nm
+
+        # Un grado de latitud: ~111 km y ~60 millas náuticas.
+        self.assertAlmostEqual(distance_km(0, 0, 1, 0), 111.19, places=1)
+        self.assertAlmostEqual(distance_nm(0, 0, 1, 0), 60.04, places=1)
+        self.assertAlmostEqual(distance_km("-34.6", "-58.4", -34.6, -58.4), 0)  # acepta los Decimal/str de la base
+        self.assertAlmostEqual(bearing(0, 0, 1, 0), 0)  # al norte
+        self.assertAlmostEqual(bearing(0, 0, 0, 1), 90)  # al este
+        self.assertAlmostEqual(bearing(0, 0, -1, 0), 180)  # al sur

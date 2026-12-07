@@ -12,28 +12,17 @@ from datetime import datetime, timedelta, timezone
 
 from django.core.management.base import BaseCommand, CommandError
 
+from apps.core.geo import bearing, distance_nm
 from apps.events.models import BoatTrack, Event, RaceTrack
 from apps.events.tracks import TRACK_STEP_SECONDS
 
 BOATS = ["Brisa", "Norte", "Alisio", "Pampero", "Levante", "Mistral", "Siroco", "Tramontana", "Zonda", "Garbí"]
 
 
-def destination(lat, lng, bearing, nm):
+def destination(lat, lng, heading, nm):
     """Punto a `nm` millas náuticas de (lat, lng) con ese rumbo (aproximación plana: alcanza para 1-2 millas)."""
     r = math.pi / 180
-    return lat + nm * math.cos(bearing * r) / 60, lng + nm * math.sin(bearing * r) / (60 * math.cos(lat * r))
-
-
-def bearing_to(lat1, lng1, lat2, lng2):
-    r = math.pi / 180
-    dx = (lng2 - lng1) * math.cos(lat1 * r)
-    dy = lat2 - lat1
-    return (math.degrees(math.atan2(dx, dy)) + 360) % 360
-
-
-def distance(lat1, lng1, lat2, lng2):
-    r = math.pi / 180
-    return math.hypot((lat2 - lat1) * 60, (lng2 - lng1) * 60 * math.cos(lat1 * r))
+    return lat + nm * math.cos(heading * r) / 60, lng + nm * math.sin(heading * r) / (60 * math.cos(lat * r))
 
 
 def angle_diff(a, b):
@@ -49,9 +38,9 @@ def sail(rng, start, marks, wind_from, skill):
         tack = rng.choice([-1, 1])
         next_turn = rng.randint(90, 240)
         for _ in range(20000):
-            if distance(lat, lng, *mark) < 0.03:
+            if distance_nm(lat, lng, *mark) < 0.03:
                 break
-            to_mark = bearing_to(lat, lng, *mark)
+            to_mark = bearing(lat, lng, *mark)
             if upwind:
                 heading = (wind_from + 45 * tack) % 360
                 # Vira al llegar a la layline o cada tanto (con algo de azar, como en una regata de verdad).

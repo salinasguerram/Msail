@@ -5,12 +5,13 @@ Cada barco se carga con un archivo GPX (el formato que exportan los trackers, re
 Se guardan los puntos cada TRACK_STEP_SECONDS segundos, como [segundos UNIX, latitud, longitud].
 """
 
-import math
 import xml.etree.ElementTree as ET
 from datetime import datetime
 
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
+
+from apps.core.geo import distance_nm
 
 TRACK_STEP_SECONDS = 5  # un punto cada 5 s alcanza para que la repetición se vea fluida y pese poco
 MAX_GPX_MB = 20
@@ -69,12 +70,6 @@ def thin(points):
     if result[-1][0] != round(last[0]):
         result.append([round(last[0]), round(last[1], 6), round(last[2], 6)])
     return result
-
-
-def distance_nm(lat1, lng1, lat2, lng2):
-    r = math.pi / 180
-    a = math.sin((lat2 - lat1) * r / 2) ** 2 + math.cos(lat1 * r) * math.cos(lat2 * r) * math.sin((lng2 - lng1) * r / 2) ** 2
-    return 3440.065 * 2 * math.asin(math.sqrt(a))
 
 
 def max_speed_kn(points):

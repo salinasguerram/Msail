@@ -11,6 +11,7 @@ import { errorMessage } from '@/auth/errors';
 import { useDialogs } from '@/components/Dialogs';
 import { WIND_SCALE } from '@/components/globe/globeHtml';
 import { colors, fonts, radius, spacing } from '@/theme';
+import { bearing, shortDistanceNm } from '@/utils/geo';
 import { trackingProvider } from '@/utils/tracking';
 
 import { SeaMap } from './SeaMap';
@@ -32,14 +33,6 @@ function parseTime(time: string) {
   return Date.parse(/(Z|[+-]\d\d:?\d\d)$/.test(time) ? time : `${time}Z`);
 }
 
-/** Rumbo (grados) entre dos puntos [lat, lng]. */
-function bearing([la1, lo1]: [number, number], [la2, lo2]: [number, number]) {
-  const toRad = Math.PI / 180;
-  const y = Math.sin((lo2 - lo1) * toRad) * Math.cos(la2 * toRad);
-  const x = Math.cos(la1 * toRad) * Math.sin(la2 * toRad) - Math.sin(la1 * toRad) * Math.cos(la2 * toRad) * Math.cos((lo2 - lo1) * toRad);
-  return (Math.atan2(y, x) / toRad + 360) % 360;
-}
-
 /** Último tramo del recorrido de cada barco: posición, rumbo y velocidad (nudos, en los últimos ~60 s). */
 function toBoats(track: RaceTrack): SeaMapBoat[] {
   return track.boats.map((boat) => {
@@ -51,10 +44,10 @@ function toBoats(track: RaceTrack): SeaMapBoat[] {
       let k = points.length - 2;
       while (k > 0 && last[0] - points[k][0] < 60) k--;
       const from = points[k];
-      const nm = Math.hypot((last[1] - from[1]) * 60, (last[2] - from[2]) * 60 * Math.cos((from[1] * Math.PI) / 180));
+      const nm = shortDistanceNm(from[1], from[2], last[1], last[2]);
       const hours = (last[0] - from[0]) / 3600;
       speed = hours > 0 ? nm / hours : null;
-      cog = bearing([from[1], from[2]], [last[1], last[2]]);
+      cog = bearing(from[1], from[2], last[1], last[2]);
     }
     return {
       id: boat.id,

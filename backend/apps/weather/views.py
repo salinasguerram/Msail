@@ -1,15 +1,15 @@
+import math
 from datetime import timedelta
 
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 from django.utils.translation import gettext as _
-import math
-
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.core.geo import distance_km
 from apps.core.params import is_id
 from apps.events.models import Event
 from apps.geo.models import Region
@@ -62,12 +62,6 @@ def describe_zone(region):
     }
 
 
-def _km(lat1, lng1, lat2, lng2):
-    r = math.pi / 180
-    a = math.sin((lat2 - lat1) * r / 2) ** 2 + math.cos(lat1 * r) * math.cos(lat2 * r) * math.sin((lng2 - lng1) * r / 2) ** 2
-    return 6371 * 2 * math.asin(math.sqrt(a))
-
-
 def describe_here(value):
     """'here:<lat>,<lng>' → la ubicación de la persona, redondeada a la grilla. None si las coordenadas no sirven."""
     try:
@@ -77,8 +71,8 @@ def describe_here(value):
     if not (math.isfinite(lat) and math.isfinite(lng) and -90 <= lat <= 90 and -180 <= lng <= 180):
         return None
     lat, lng = round(round(lat / HERE_GRID) * HERE_GRID, 2), round(round(lng / HERE_GRID) * HERE_GRID, 2)
-    nearest = min(zones(), key=lambda z: _km(lat, lng, float(z.latitude), float(z.longitude)), default=None)
-    near = nearest if nearest and _km(lat, lng, float(nearest.latitude), float(nearest.longitude)) <= HERE_NEAR_KM else None
+    nearest = min(zones(), key=lambda z: distance_km(lat, lng, float(z.latitude), float(z.longitude)), default=None)
+    near = nearest if nearest and distance_km(lat, lng, float(nearest.latitude), float(nearest.longitude)) <= HERE_NEAR_KM else None
     return {
         "id": f"here:{lat},{lng}",
         "kind": "here",
