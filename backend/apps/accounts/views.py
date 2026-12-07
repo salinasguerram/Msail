@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 from rest_framework import generics, permissions, status
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
@@ -69,10 +70,30 @@ class RegisterView(AuthView):
         return Response(tokens_for(user), status=status.HTTP_201_CREATED)
 
 
+# Además del límite por IP: muchos intentos fallidos contra la misma cuenta (desde muchas IPs) la frenan un rato.
+LOGIN_MAX_FAILS = 20
+LOGIN_LOCK_SECONDS = 15 * 60
+
+
 class LoginView(AuthView):
     def post(self, request):
+        from django.core.cache import cache
+
+        email = User.objects.normalize_email(str(request.data.get("email") or "")).lower()
+        key = f"login-fails:{email}"
+        if email and cache.get(key, 0) >= LOGIN_MAX_FAILS:
+            return Response(
+                {"detail": _("Demasiados intentos con esta cuenta. Esperá 15 minutos o recuperá tu contraseña.")},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
         serializer = LoginSerializer(data=request.data, context={"request": request})
-        serializer.is_valid(raise_exception=True)
+        try:
+            serializer.is_valid(raise_exception=True)
+        except ValidationError:
+            if email:
+                cache.set(key, cache.get(key, 0) + 1, LOGIN_LOCK_SECONDS)
+            raise
+        cache.delete(key)
         return Response(tokens_for(serializer.validated_data["user"]))
 
 
@@ -235,7 +256,7 @@ class DeleteAccountView(APIView):
         if user.has_usable_password():
             if not user.check_password(request.data.get("password") or ""):
                 return Response({"password": [_("La contraseña no es correcta.")]}, status=status.HTTP_400_BAD_REQUEST)
-        elif (request.data.get("email") or "").strip().lower() != user.email:
+        elif (request.data.get("email") or "").strip().lower() != user.email.lower():
             return Response({"email": [_("Escribí tu email tal cual para confirmar.")]}, status=status.HTTP_400_BAD_REQUEST)
 
         from apps.store.models import Order, OrderStatus

@@ -18,9 +18,10 @@ TOO_MANY_ATTEMPTS = "Demasiados intentos fallidos. Esperá 15 minutos y probá d
 
 
 def client_ip(request):
-    # En Vercel la IP real del visitante viene en X-Forwarded-For (la primera de la lista).
+    # En Vercel la IP real del visitante viene en X-Forwarded-For. Se toma la última de la lista, la que agrega el
+    # proxy: las de antes las podría inventar el visitante para esquivar el bloqueo por intentos fallidos.
     forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    return forwarded.split(",")[0].strip() or request.META.get("REMOTE_ADDR", "")
+    return forwarded.split(",")[-1].strip() or request.META.get("REMOTE_ADDR", "")
 
 
 class MsailLoginForm(AuthenticationForm):

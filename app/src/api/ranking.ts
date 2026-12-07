@@ -54,5 +54,6 @@ export const getRankingOptions = (season?: number) =>
 export function getRanking(params: { season: number; boatClass: string; division: Division; country: string | null }) {
   const query = new URLSearchParams({ season: String(params.season), class: params.boatClass, division: params.division });
   if (params.country) query.set('country', params.country);
-  return api<{ entries: RankingEntry[] }>(`/ranking/?${query}`, { auth: false });
+  // Con la sesión: sin MSAIL Premium el servidor manda solo el podio.
+  return api<{ entries: RankingEntry[]; total?: number }>(`/ranking/?${query}`);
 }

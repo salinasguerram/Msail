@@ -104,6 +104,21 @@ class RegisterLoginTests(AuthAPITestCase):
         after = self.client.post("/api/auth/refresh/", {"refresh": new_refresh}, format="json")
         self.assertEqual(after.status_code, 401)
 
+    def test_login_locks_account_after_many_failures_from_any_ip(self):
+        from django.core.cache import cache
+
+        from apps.accounts.views import LOGIN_MAX_FAILS
+
+        self.register()
+        cache.set("login-fails:regatista@example.com", LOGIN_MAX_FAILS)
+        response = self.client.post(
+            "/api/auth/login/", {"email": "Regatista@example.com", "password": "vela-segura-123"}, format="json"
+        )
+        self.assertEqual(response.status_code, 429)
+        cache.delete("login-fails:regatista@example.com")
+        ok = self.client.post("/api/auth/login/", {"email": "regatista@example.com", "password": "vela-segura-123"}, format="json")
+        self.assertEqual(ok.status_code, 200)
+
     def test_login_is_throttled(self):
         for _ in range(10):
             self.client.post("/api/auth/login/", {"email": "a@b.com", "password": "x"}, format="json")
@@ -148,6 +163,25 @@ class GoogleLoginTests(AuthAPITestCase):
         existing = User.objects.create_user(email="navegante@gmail.com", password="vela-segura-123")
         self.login(self.claims())
         self.assertEqual(SocialAccount.objects.get().user, existing)
+
+    def test_unverified_account_loses_its_password_when_owner_links(self):
+        # Alguien registró el email de otro sin verificarlo: cuando el dueño real entra con Google, esa contraseña
+        # y las sesiones abiertas dejan de servir.
+        squatter = User.objects.create_user(email="navegante@gmail.com", password="vela-segura-123")
+        old_refresh = self.client.post(
+            "/api/auth/login/", {"email": "navegante@gmail.com", "password": "vela-segura-123"}, format="json"
+        ).data["refresh"]
+        self.login(self.claims())
+        squatter.refresh_from_db()
+        self.assertTrue(squatter.email_verified)
+        self.assertFalse(squatter.has_usable_password())
+        self.assertEqual(self.client.post("/api/auth/refresh/", {"refresh": old_refresh}, format="json").status_code, 401)
+
+    def test_verified_account_keeps_its_password(self):
+        owner = User.objects.create_user(email="navegante@gmail.com", password="vela-segura-123", email_verified=True)
+        self.login(self.claims())
+        owner.refresh_from_db()
+        self.assertTrue(owner.check_password("vela-segura-123"))
 
     def test_rejects_other_audience(self):
         response = self.login(self.claims(aud="otra-app"))

@@ -209,6 +209,49 @@ class EventDetailSerializer(EventListSerializer):
             "tracks",
         ]
 
+    # Sin MSAIL Premium se ve lo del calendario (nombre, fechas, lugar) y se puede seguir la regata; el resto de la
+    # página viene vacío. La app lo muestra desenfocado debajo de la invitación a hacerse Premium.
+    PREMIUM_FIELDS = {
+        "categories": [],
+        "documents": [],
+        "description": "",
+        "website": "",
+        "entry_url": "",
+        "results": [],
+        "results_url": "",
+        "msail_sailors": [],
+        "media_count": 0,
+        "media_preview": [],
+        "news": [],
+        "news_count": 0,
+        "professionals": {"linked": False, "items": []},
+        "tracks": [],
+    }
+
+    def get_fields(self):
+        fields = super().get_fields()
+        if self._locked():
+            # Ni se calculan: no hace falta buscar resultados, noticias o profesionales que no se van a mandar.
+            for name in self.PREMIUM_FIELDS:
+                fields.pop(name, None)
+        return fields
+
+    def to_representation(self, event):
+        data = super().to_representation(event)
+        locked = self._locked()
+        if locked:
+            data.update({name: (value.copy() if isinstance(value, (list, dict)) else value) for name, value in self.PREMIUM_FIELDS.items()})
+        data["premium_locked"] = locked
+        return data
+
+    def _locked(self):
+        if not hasattr(self, "_premium_locked"):
+            from apps.premium.models import premium_locked
+
+            request = self.context.get("request")
+            self._premium_locked = premium_locked(request.user if request else None)
+        return self._premium_locked
+
     def get_tracks(self, event):
         """Carreras con recorridos GPS para ver repetidas ("Track de la carrera")."""
         return [

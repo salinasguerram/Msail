@@ -102,7 +102,7 @@ export function getMarinas(filters: MarinaFilters, page = 1) {
 export const getMarinaCountries = () =>
   api<{ countries: { value: string; label: string; count: number }[] }>('/marinas/filters/', { auth: false });
 
-export const getMarina = (slug: string) => api<MarinaDetail>(`/marinas/${encodeURIComponent(slug)}/`, { auth: false });
+export const getMarina = (slug: string) => api<MarinaDetail>(`/marinas/${encodeURIComponent(slug)}/`);
 
 // ---------- Solicitudes de amarre
 

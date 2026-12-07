@@ -11,3 +11,12 @@ class PremiumForActions(permissions.BasePermission):
 
     def has_permission(self, request, view):
         return request.method in permissions.SAFE_METHODS or not premium_locked(request.user)
+
+
+class PremiumOnly(permissions.BasePermission):
+    """Secciones enteras de MSAIL Premium (la flota, el track y la galería de una regata, las lecciones): ni para mirar."""
+
+    message = PremiumForActions.message
+
+    def has_permission(self, request, view):
+        return not premium_locked(request.user)

@@ -96,8 +96,15 @@ def get_or_create_social_user(provider, identity, first_name="", last_name=""):
             last_name=last_name or identity["last_name"],
         )
     if not user.email_verified:
+        # La cuenta se creó con este email pero nunca se probó que fuera de quien la creó: pudo registrarla otra
+        # persona para esperar a que el dueño real entre con Google o Apple. Se borra esa contraseña y se cierran
+        # sus sesiones, así la cuenta queda solo para quien demostró ser el dueño del email.
+        from .views import revoke_sessions
+
         user.email_verified = True
-        user.save(update_fields=["email_verified"])
+        user.set_unusable_password()
+        user.save(update_fields=["email_verified", "password"])
+        revoke_sessions(user)
 
     SocialAccount.objects.create(user=user, provider=provider, uid=identity["uid"])
     return user

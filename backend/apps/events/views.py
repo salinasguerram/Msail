@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 
 from apps.core.params import is_id
 from apps.core.text import normalize
+from apps.premium.permissions import PremiumOnly
 
 from .models import Event, EventFollow, EventMedia, EventResult, EventType
 from .serializers import EventDetailSerializer, EventListSerializer, EventMediaSerializer
@@ -126,7 +127,7 @@ class EventMediaView(generics.ListAPIView):
 
     serializer_class = EventMediaSerializer
     pagination_class = GalleryPagination
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [PremiumOnly]
 
     def get_queryset(self):
         event = generics.get_object_or_404(Event, slug=self.kwargs["slug"], is_published=True)
@@ -168,7 +169,9 @@ class EventFleetView(APIView):
     MAX_POINTS = 500
 
     def get_permissions(self):
-        return [permissions.AllowAny()] if self.request.method == "GET" else [permissions.IsAuthenticated()]
+        # La flota de la regata es de MSAIL Premium (verla y anotar el barco).
+        auth = permissions.AllowAny() if self.request.method == "GET" else permissions.IsAuthenticated()
+        return [auth, PremiumOnly()]
 
     def get_event(self, slug):
         return generics.get_object_or_404(Event, slug=slug, is_published=True)
@@ -272,7 +275,7 @@ class EventFleetView(APIView):
 class RaceTrackView(APIView):
     """Recorridos GPS de una carrera, para repetirla en la app: cada barco con sus puntos [t, lat, lng] cada 5 s."""
 
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [PremiumOnly]
 
     def get(self, request, pk):
         from .models import RaceTrack

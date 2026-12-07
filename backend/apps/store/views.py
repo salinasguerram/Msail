@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.accounts.permissions import VerifiedEmailForActions
 from apps.premium.permissions import PremiumForActions
 from apps.core.params import is_id
 from apps.core.photos import PhotoUploadSerializer, UploadThrottle, check_limit
@@ -110,7 +111,7 @@ class ProductDetailView(generics.RetrieveAPIView):
 class CheckoutView(APIView):
     """{product, quantity, shipping_option} → crea el pedido y devuelve la página de pago de Stripe."""
 
-    permission_classes = [permissions.IsAuthenticated, PremiumForActions]
+    permission_classes = [permissions.IsAuthenticated, PremiumForActions, VerifiedEmailForActions]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "checkout"
 
@@ -232,7 +233,7 @@ def _seller(request):
 class MySellerView(APIView):
     """GET: mi tienda (o null). POST: la pido. PATCH: cambio sus datos."""
 
-    permission_classes = [permissions.IsAuthenticated, PremiumForActions]
+    permission_classes = [permissions.IsAuthenticated, PremiumForActions, VerifiedEmailForActions]
 
     def get(self, request):
         seller = Seller.objects.filter(user=request.user).select_related("country").first()

@@ -26,6 +26,7 @@ STRIPE = "apps.premium.stripe._call"
 
 
 def make_user(email, **extra):
+    extra.setdefault("email_verified", True)  # comprar y abrir una tienda piden el email verificado
     return User.objects.create_user(email=email, password="clave-segura-123", **extra)
 
 

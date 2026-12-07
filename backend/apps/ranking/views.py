@@ -6,9 +6,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.events.models import Division, RankingLevel
+from apps.premium.models import premium_locked
 
 from . import scoring
 from .models import RankingConfig
+
+
+PODIUM = 3
 
 
 def _season(request):
@@ -57,12 +61,17 @@ class RankingView(APIView):
             division = Division.OPEN
         country = (request.query_params.get("country") or "").strip().upper() or None
         season = _season(request)
+        entries = scoring.with_movement(season, boat_class, division, country)
+        # Sin MSAIL Premium se ve el podio; la tabla completa es Premium.
+        locked = premium_locked(request.user)
         return Response(
             {
                 "season": season,
                 "class": boat_class,
                 "division": division,
                 "country": country,
-                "entries": scoring.with_movement(season, boat_class, division, country),
+                "entries": entries[:PODIUM] if locked else entries,
+                "total": len(entries),
+                "premium_locked": locked,
             }
         )

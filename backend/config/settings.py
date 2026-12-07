@@ -210,6 +210,9 @@ REST_FRAMEWORK = {
         "report": "20/hour",
     },
     "EXCEPTION_HANDLER": "config.exceptions.api_exception_handler",
+    # Delante de la API hay un solo proxy (Vercel), que pone la IP real del visitante en X-Forwarded-For: los límites
+    # de intentos se cuentan por esa IP y no por lo que el visitante quiera escribir en ese encabezado.
+    "NUM_PROXIES": 1,
 }
 
 # La app guarda el refresh token en el almacenamiento seguro del celular,

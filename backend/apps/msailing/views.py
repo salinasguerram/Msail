@@ -4,7 +4,8 @@ from rest_framework import permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.premium.models import can_see_premium
+from apps.premium.models import can_see_premium, premium_locked
+from apps.premium.permissions import PremiumOnly
 
 from .models import FoundationSupport, Section, Video
 from .serializers import FoundationSupportSerializer, SectionSerializer, VideoDetailSerializer, VideoSerializer
@@ -20,6 +21,11 @@ class MsailingView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
+        if premium_locked(request.user):
+            # MSailing entero es de MSAIL Premium: la app muestra la marca y la invitación, sin el contenido.
+            return Response(
+                {"sections": {}, "videos": [], "foundation": {"supports": [], "totals": [], "athletes": 0}, "premium_locked": True}
+            )
         context = {"request": request, "premium": can_see_premium(request.user)}
         sections = {s.key: SectionSerializer(s, context=context).data for s in Section.objects.all()}
         supports = FoundationSupport.objects.filter(is_published=True)
@@ -40,7 +46,7 @@ class MsailingView(APIView):
 class VideoDetailView(APIView):
     """Un video o lección completo (con el texto). Si se puede ver, suma una vista para las estadísticas del panel."""
 
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [PremiumOnly]
 
     def get(self, request, pk):
         video = get_object_or_404(published_videos(), pk=pk)
