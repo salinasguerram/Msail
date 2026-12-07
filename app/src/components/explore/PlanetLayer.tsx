@@ -159,7 +159,15 @@ export function PlanetLayer() {
           }}
         />
       ) : (
-        <CompactOverlay planet={planet} feed={feed} onTop={measure('top')} onBottom={measure('bottom')} height={screen.h} />
+        <CompactOverlay
+          planet={planet}
+          feed={feed}
+          onTop={measure('top')}
+          onBottom={measure('bottom')}
+          top={top}
+          bottom={bottom}
+          height={screen.h}
+        />
       )}
     </View>
   );
@@ -177,44 +185,37 @@ function useExplorePlanet() {
   return planet;
 }
 
-/** Hueco libre por donde pasan los gestos al planeta, con el botón y los controles del viento. */
-function FreeArea({ planet, children }: { planet: Planet; children?: ReactNode }) {
-  return (
-    <View style={styles.free} pointerEvents="box-none">
-      {/* Mapa de viento, arriba a la derecha del planeta (donde el boceto pone "Barcos con GPS"). */}
-      <View style={styles.freeTopRight} pointerEvents="box-none">
-        <WindButton planet={planet} />
-      </View>
-      {children}
-      <View style={styles.freeBottom} pointerEvents="box-none">
-        <WindControls planet={planet} />
-      </View>
-    </View>
-  );
-}
-
 /**
  * Celular (y web angosta), como el boceto de Miguel: arriba la marca (con MSailing y la campanita), la regata de la
  * semana y el clima de hoy; en el medio el planeta; abajo las capas o la zona elegida.
+ *
+ * Cada bloque va en su propia caja fija (arriba, abajo y los botones del viento) y nada cubre el hueco del planeta:
+ * en el celular, una capa a pantalla completa encima del planeta (aunque deje pasar los toques) a veces se quedaba
+ * con el arrastre y el planeta no se podía girar.
  */
 function CompactOverlay({
   planet,
   feed,
   onTop,
   onBottom,
+  top,
+  bottom,
   height,
 }: {
   planet: Planet;
   feed: FeedItem[] | null;
   onTop: (e: LayoutChangeEvent) => void;
   onBottom: (e: LayoutChangeEvent) => void;
+  /** Alto de los bloques de arriba y de abajo (medidos o estimados): los botones del viento van entre ellos. */
+  top: number;
+  bottom: number;
   height: number;
 }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   return (
-    <View style={[StyleSheet.absoluteFill, { paddingTop: insets.top }]} pointerEvents="box-none">
-      <View style={styles.compactTop} onLayout={onTop}>
+    <>
+      <View style={[styles.compactTop, { paddingTop: insets.top + spacing.sm }]} onLayout={onTop}>
         <View style={styles.brandRow}>
           <Pressable
             accessibilityRole="link"
@@ -234,7 +235,13 @@ function CompactOverlay({
         <WeatherCard fallback={planet.home} />
       </View>
 
-      <FreeArea planet={planet} />
+      {/* Viento: el botón arriba a la derecha del planeta y sus controles abajo. */}
+      <View style={[styles.compactWindButton, { top: top + spacing.sm }]}>
+        <WindButton planet={planet} />
+      </View>
+      <View style={[styles.compactWindControls, { bottom: bottom + spacing.sm }]} pointerEvents="box-none">
+        <WindControls planet={planet} />
+      </View>
 
       <View style={styles.compactBottom} onLayout={onBottom}>
         {planet.zone ? (
@@ -246,7 +253,7 @@ function CompactOverlay({
           </>
         )}
       </View>
-    </View>
+    </>
   );
 }
 
@@ -355,25 +362,26 @@ const styles = StyleSheet.create({
   shadow: { textShadowColor: 'rgba(5,11,24,0.95)', textShadowRadius: 8 },
   headerSide: { width: 56, justifyContent: 'center' },
   compactTop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
   },
   compactBottom: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
   },
+  compactWindButton: { position: 'absolute', right: spacing.lg },
+  compactWindControls: { position: 'absolute', left: spacing.lg, right: spacing.lg, alignItems: 'flex-start' },
   free: { flex: 1 },
-  freeTopLeft: { position: 'absolute', top: spacing.sm, left: spacing.lg },
   freeTopRight: { position: 'absolute', top: spacing.sm, right: spacing.lg },
-  freeBottom: {
-    position: 'absolute',
-    left: spacing.lg,
-    right: spacing.lg,
-    bottom: spacing.sm,
-    alignItems: 'flex-start',
-  },
   hint: { ...typography.caption, fontSize: 11, textAlign: 'center' },
   wideRow: { flexDirection: 'row' },
   sidebar: {
