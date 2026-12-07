@@ -15,8 +15,8 @@ import { EVENT_TYPES, type EventFilters, type EventType, type EventWhen } from '
 import { useBoatClasses } from '@/api/useBoatClasses';
 import { Chip } from '@/components/Chip';
 import { SelectField } from '@/components/SelectField';
-import { monthLabel } from '@/components/events/EventCards';
 import { colors, radius, spacing } from '@/theme';
+import { monthLabel } from '@/utils/dates';
 
 /** Las pasadas van en la sección Resultados. */
 const WHEN: EventWhen[] = ['upcoming', 'live', 'following'];

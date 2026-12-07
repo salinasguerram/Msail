@@ -8,6 +8,7 @@ import { setPlanetFocus } from '@/components/explore/planetFocus';
 import { FIELD_SCALES, type FieldKind } from '@/components/globe/globeHtml';
 import { colors, fonts, radius, spacing } from '@/theme';
 import { weatherIcon } from '@/utils/weatherIcon';
+import { apiDate } from '@/utils/dates';
 
 const COMPASS = { es: ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'], en: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] };
 const compass = (degrees: number, language: string) => COMPASS[language.startsWith('en') ? 'en' : 'es'][Math.round(degrees / 45) % 8];
@@ -167,7 +168,7 @@ export function MarineWeather({ area, forecast, placeName }: { area: AreaForecas
         <Text style={styles.sheetTitle}>{t('weather.fiveDays')}</Text>
         <View style={styles.days}>
           {forecast.days.slice(0, 5).map((day, index) => {
-            const date = new Date(`${day.date}T12:00:00`);
+            const date = apiDate(day.date);
             const label = index === 0 ? t('weather.today') : date.toLocaleDateString(i18n.language, { weekday: 'short' });
             return (
               <View key={day.date} style={[styles.day, index > 0 && styles.dayDivider]}>

@@ -19,6 +19,7 @@ import { distanceKm } from '@/utils/geo';
 import { approximateLocation } from '@/utils/homeLocation';
 import { herePlace, locateMe, type Coords } from '@/utils/myLocation';
 import { weatherIcon } from '@/utils/weatherIcon';
+import { apiDate } from '@/utils/dates';
 
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
 const COMPASS_EN = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -223,7 +224,7 @@ function ForecastView({ place }: { place: string }) {
 
 function DayRow({ day, today, hasWaves }: { day: ForecastDay; today: boolean; hasWaves: boolean }) {
   const { t, i18n } = useTranslation();
-  const date = new Date(`${day.date}T12:00:00`);
+  const date = apiDate(day.date);
   const weekday = today ? t('weather.today') : date.toLocaleDateString(i18n.language, { weekday: 'long' });
   const compass = i18n.language.startsWith('en') ? COMPASS_EN : COMPASS;
   const from = day.wind_direction === null ? '' : compass[Math.round(day.wind_direction / 45) % 8];

@@ -13,6 +13,7 @@ import { Card } from '@/components/Card';
 import { RetryButton } from '@/components/RetryButton';
 import { Screen } from '@/components/Screen';
 import { colors, radius, spacing, typography } from '@/theme';
+import { apiDate } from '@/utils/dates';
 
 /** Detalle de un resultado. Si está vinculado a una regata del calendario, abre su página. */
 export default function ResultDetailScreen() {
@@ -45,7 +46,7 @@ export default function ResultDetailScreen() {
   }
 
   const podium = result.position <= 3;
-  const date = new Date(`${result.date}T12:00:00`).toLocaleDateString(i18n.language, {
+  const date = apiDate(result.date).toLocaleDateString(i18n.language, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

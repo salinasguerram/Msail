@@ -13,6 +13,7 @@ import { errorMessage } from '@/auth/errors';
 import { colors, radius, spacing, typography } from '@/theme';
 import { distanceKm } from '@/utils/geo';
 import { approximateLocation } from '@/utils/homeLocation';
+import { apiDate } from '@/utils/dates';
 
 import { POINT_COLORS, WIND_SCALE } from './globeHtml';
 import type { GlobePoint, GlobeTap, WindCell } from './types';
@@ -30,7 +31,7 @@ type Zone = { lat: number; lng: number; pointId: string | null; iso?: string | n
 type Nearby = GlobePoint & { km: number };
 
 const shortDate = (value: string, language: string) =>
-  new Date(`${value}T12:00:00`).toLocaleDateString(language, { day: 'numeric', month: 'short' });
+  apiDate(value).toLocaleDateString(language, { day: 'numeric', month: 'short' });
 
 /** Mini resumen del pin, según el tipo: fechas de la regata, medidas de la marina, puntaje del profesional. */
 function summarize(point: MapPoint, t: TFunction, language: string): string {

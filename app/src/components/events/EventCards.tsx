@@ -11,25 +11,15 @@ import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import type { EventSummary } from '@/api/events';
 import { RegattaArt } from '@/components/HomeCards';
 import { colors, fonts, radius, spacing, typography } from '@/theme';
+import { apiDate, monthLabel } from '@/utils/dates';
 import { trackingProvider } from '@/utils/tracking';
-
-/** Fecha 'AAAA-MM-DD' de la API a medio día (así no cambia de día por la zona horaria). */
-export function parseDate(value: string) {
-  return new Date(`${value}T12:00:00`);
-}
-
-/** «Marzo de 2027»: nombre del mes con mayúscula, en el idioma de la app. */
-export function monthLabel(date: Date, language: string) {
-  const label = date.toLocaleDateString(language, { month: 'long', year: 'numeric' });
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
 
 /** Agrupa por mes de inicio, respetando el orden que manda la API. */
 export function groupByMonth(events: EventSummary[], language: string) {
   const result: { key: string; label: string; items: EventSummary[] }[] = [];
   for (const event of events) {
     const key = event.start_date.slice(0, 7);
-    if (result.at(-1)?.key !== key) result.push({ key, label: monthLabel(parseDate(event.start_date), language), items: [] });
+    if (result.at(-1)?.key !== key) result.push({ key, label: monthLabel(apiDate(event.start_date), language), items: [] });
     result.at(-1)!.items.push(event);
   }
   return result;
@@ -138,8 +128,8 @@ export function HeroEvent({ event }: { event: EventSummary }) {
 
 /** Fechas cortas de la fila: "7–13" / "MAR", o "26–3" / "MAR–ABR" si termina en otro mes. */
 function shortDates(event: EventSummary, language: string) {
-  const start = parseDate(event.start_date);
-  const end = event.end_date ? parseDate(event.end_date) : null;
+  const start = apiDate(event.start_date);
+  const end = event.end_date ? apiDate(event.end_date) : null;
   const shortMonth = (d: Date) => d.toLocaleDateString(language, { month: 'short' }).replace('.', '').toUpperCase();
   const multiDay = end !== null && end.getTime() !== start.getTime();
   const sameMonth = !end || (end.getMonth() === start.getMonth() && end.getFullYear() === start.getFullYear());

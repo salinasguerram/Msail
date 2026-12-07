@@ -12,6 +12,7 @@ import { Card } from '@/components/Card';
 import { useDialogs } from '@/components/Dialogs';
 import { Screen } from '@/components/Screen';
 import { colors, radius, spacing, typography } from '@/theme';
+import { apiDate } from '@/utils/dates';
 
 const STATUS_COLORS: Record<BerthRequestStatus, string> = {
   pending: colors.warning,
@@ -54,7 +55,7 @@ function MyBerthRequestsScreen() {
   }
 
   const shortDate = (value: string) =>
-    new Date(`${value}T12:00:00`).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' });
+    apiDate(value).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' });
 
   if (!requests) {
     return (

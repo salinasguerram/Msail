@@ -8,6 +8,7 @@ import { Card } from '@/components/Card';
 import { TextField } from '@/components/TextField';
 import { colors, radius, spacing, typography } from '@/theme';
 import { estimate, formatMoney, period } from '@/utils/marinaRates';
+import { apiDate } from '@/utils/dates';
 
 const meters = (value: string) => value.replace(',', '.').replace(/[^\d.]/g, '').slice(0, 6);
 
@@ -27,7 +28,7 @@ export function MarinaPrices({ marina, initialLength }: { marina: MarinaDetail; 
   }
 
   const updated = marina.prices_updated_on
-    ? new Date(`${marina.prices_updated_on}T12:00:00`).toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' })
+    ? apiDate(marina.prices_updated_on).toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' })
     : null;
 
   return (

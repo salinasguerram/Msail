@@ -15,6 +15,7 @@ import { PremiumBadge, PremiumEntry, PremiumGate, usePremiumLocked } from '@/com
 import { Screen } from '@/components/Screen';
 import { colors, fonts, radius, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/marinaRates';
+import { apiDate } from '@/utils/dates';
 
 type Tab = 'about' | 'school' | 'videos' | 'foundation';
 const TABS: { key: Tab; icon: ComponentProps<typeof Ionicons>['name'] }[] = [
@@ -284,7 +285,7 @@ function Foundation({ page }: { page: MsailingPage }) {
             <Text style={[typography.body, { color: colors.primary }]}>{support.purpose}</Text>
             {support.description ? <Text style={typography.caption}>{support.description}</Text> : null}
             <Text style={typography.caption}>
-              {new Date(`${support.date}T12:00:00`).toLocaleDateString(i18n.language, { day: 'numeric', month: 'long', year: 'numeric' })}
+              {apiDate(support.date).toLocaleDateString(i18n.language, { day: 'numeric', month: 'long', year: 'numeric' })}
             </Text>
           </Card>
         ))
