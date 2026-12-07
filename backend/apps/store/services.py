@@ -23,14 +23,17 @@ class OrderError(Exception):
 
 
 def _language(user):
+    """Idioma de los avisos para ese usuario (inglés si lo eligió; si no, español)."""
     return "en" if user and (user.preferred_language or "").startswith("en") else "es"
 
 
 def _link(order):
+    """Link al pedido en la app web, para los emails."""
     return f"{settings.FRONTEND_URL.rstrip('/')}/store/orders/{order.pk}"
 
 
 def _send(messages):
+    """Manda los emails sin frenar el pedido si el servidor de correo falla."""
     if messages:
         get_connection(fail_silently=True).send_messages(messages)
 
@@ -50,6 +53,7 @@ def notify(order, user, event, title, body, email=None):
 
 
 def _to_seller(order, event, title, body):
+    """Aviso al vendedor, en su idioma (title y body son funciones para traducirlos recién ahí)."""
     seller = order.seller
     if not seller:
         return
@@ -58,6 +62,7 @@ def _to_seller(order, event, title, body):
 
 
 def _to_buyer(order, event, title, body):
+    """Aviso al comprador, en su idioma."""
     with translation.override(_language(order.buyer)):
         notify(order, order.buyer, event, str(title()), str(body()), email=order.buyer_email)
 
@@ -144,6 +149,7 @@ def create_order(buyer, product, quantity, option):
 
 
 def _address(details):
+    """Dirección de envío que cargó el comprador en Stripe, en líneas de texto."""
     address = (details or {}).get("address") or {}
     lines = [
         address.get("line1"),
@@ -213,6 +219,7 @@ def cancel_unpaid(order):
 
 @transaction.atomic
 def mark_shipped(order, carrier="", tracking_number="", note=""):
+    """El vendedor despachó (o dejó listo para retirar): se avisa al comprador y empieza a correr el plazo."""
     order = Order.objects.select_for_update().get(pk=order.pk)
     if order.status != OrderStatus.PAID:
         raise OrderError(_("Este pedido no está para enviar."))
@@ -283,6 +290,7 @@ def release_payment(order):
 
 @transaction.atomic
 def open_claim(order, text):
+    """El comprador reclama antes de que se libere el pago: se frena la liberación y se avisa al equipo."""
     order = Order.objects.select_for_update().get(pk=order.pk)
     if order.released_at or order.status not in (OrderStatus.PAID, OrderStatus.SHIPPED, OrderStatus.DELIVERED):
         raise OrderError(_("Este pedido ya está cerrado: escribinos por email."))

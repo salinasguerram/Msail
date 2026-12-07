@@ -1,3 +1,10 @@
+"""
+Panel de las regatas: carga y edición del calendario, con categorías, documentos, resultados (a mano o importados de
+un CSV/Excel), barcos anotados, galería (varias fotos de una vez) y los tracks GPS de las carreras.
+
+La acción «Duplicar para el año siguiente» arma la edición siguiente (sin publicar) con las fechas corridas un año.
+"""
+
 from datetime import date
 
 from django.conf import settings
@@ -90,10 +97,14 @@ class EventMediaInline(TabularInline):
 
 
 class MultipleFileInput(forms.ClearableFileInput):
+    """Selector de archivos que deja elegir varios a la vez."""
+
     allow_multiple_selected = True
 
 
 class MultiplePhotosField(forms.FileField):
+    """Campo para subir varias fotos juntas a la galería de una regata."""
+
     def clean(self, data, initial=None):
         files = data if isinstance(data, (list, tuple)) else [data]
         files = [f for f in files if f]
@@ -108,6 +119,8 @@ PHOTOS_PER_UPLOAD = 30
 
 
 class PhotosUploadForm(forms.Form):
+    """Formulario «Subir fotos» de la galería (con crédito del fotógrafo para todas)."""
+
     photos = MultiplePhotosField(
         label="Fotos",
         widget=MultipleFileInput(attrs={"accept": "image/jpeg,image/png,image/webp", "multiple": True}),
@@ -118,6 +131,8 @@ class PhotosUploadForm(forms.Form):
 
 
 class ResultsImportForm(forms.Form):
+    """Importar la clasificación desde un archivo (ver results_import.py para las columnas aceptadas)."""
+
     file = forms.FileField(label="Archivo CSV", help_text="Exportado desde Excel, Sailwave, Manage2Sail... Máximo 2 MB.")
     category = forms.ModelChoiceField(
         label="Categoría",
@@ -145,6 +160,8 @@ class ResultsImportForm(forms.Form):
 
 
 class StatusFilter(admin.SimpleListFilter):
+    """Filtro por estado (próxima, en curso, terminada), que sale de las fechas."""
+
     title = "estado"
     parameter_name = "estado"
 
@@ -164,6 +181,7 @@ class StatusFilter(admin.SimpleListFilter):
 
 
 def next_year(value):
+    """La misma fecha un año después (el 29 de febrero pasa al 28)."""
     if value is None:
         return None
     try:
@@ -222,11 +240,13 @@ class EventAdmin(ModelAdmin):
 
     @admin.action(description="Publicar (se ven en la app)", permissions=["change"])
     def publish(self, request, queryset):
+        """Acción: publicar las regatas elegidas."""
         updated = queryset.filter(is_published=False).update(is_published=True)
         self.message_user(request, f"{updated} regata(s) publicadas.", messages.SUCCESS)
 
     @admin.action(description="Ocultar de la app", permissions=["change"])
     def unpublish(self, request, queryset):
+        """Acción: ocultarlas de la app sin borrarlas."""
         updated = queryset.filter(is_published=True).update(is_published=False)
         self.message_user(request, f"{updated} regata(s) ocultadas.", messages.SUCCESS)
 

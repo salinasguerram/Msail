@@ -63,15 +63,15 @@ class DocumentValidationTests(DocumentTestCase):
             EventDocument(event=self.event(), title="Falso", file=fake).clean()
 
     def test_rejects_too_large_pdf(self):
-        from . import models
+        from .models import documents
 
-        original = models.PDF_MAX_MB
-        models.PDF_MAX_MB = 0.00001
+        original = documents.PDF_MAX_MB
+        documents.PDF_MAX_MB = 0.00001
         try:
             with self.assertRaises(ValidationError):
                 EventDocument(event=self.event(), title="Grande", file=pdf_upload()).clean()
         finally:
-            models.PDF_MAX_MB = original
+            documents.PDF_MAX_MB = original
 
     def test_deleting_document_removes_file(self):
         doc = EventDocument.objects.create(event=self.event(), title="PDF", file=pdf_upload())

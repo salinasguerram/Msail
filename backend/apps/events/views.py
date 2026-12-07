@@ -1,3 +1,11 @@
+"""
+API de las regatas: calendario con filtros, página de cada regata, galería, seguir, la flota de MSAIL (con
+posición AIS y anotar mi barco) y los tracks GPS de las carreras.
+
+Lo Premium (galería completa, flota y tracks) se controla acá con PremiumOnly; el resto de la página se recorta en
+EventDetailSerializer.
+"""
+
 from datetime import date
 
 from django.db.models import Prefetch, Q
@@ -21,6 +29,7 @@ WHEN_CHOICES = ("upcoming", "live", "past")
 
 
 def parse_date(value, name):
+    """Fecha AAAA-MM-DD de un parámetro (?from=, ?to=); vacía = None; mal escrita = error 400 con el formato."""
     if not value:
         return None
     try:
@@ -119,6 +128,8 @@ class EventDetailView(generics.RetrieveAPIView):
 
 
 class GalleryPagination(PageNumberPagination):
+    """Páginas de la galería."""
+
     page_size = 24  # múltiplo de 3: la grilla queda completa
 
 
@@ -140,9 +151,11 @@ class EventFollowView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_event(self, slug):
+        """La regata publicada con ese slug (404 si no existe o está oculta)."""
         return generics.get_object_or_404(Event, slug=slug, is_published=True)
 
     def response(self, event, following):
+        """Estado final para la app: si la sigo y cuántos la siguen."""
         return Response({"following": following, "followers_count": event.follows.count()})
 
     def post(self, request, slug):
@@ -174,9 +187,11 @@ class EventFleetView(APIView):
         return [auth, PremiumOnly()]
 
     def get_event(self, slug):
+        """La regata publicada con ese slug (404 si no existe o está oculta)."""
         return generics.get_object_or_404(Event, slug=slug, is_published=True)
 
     def fleet_boats(self, event):
+        """Barcos de MSAIL en la regata: anotados por sus dueños o enlazados en los resultados."""
         from apps.boats.models import Boat
 
         entered = Q(event_entries__event=event) | Q(event_results__event=event)
@@ -246,6 +261,7 @@ class EventFleetView(APIView):
         )
 
     def my_boat(self, request):
+        """El barco del pedido (?boat=), que tiene que ser del usuario: si no, error."""
         from apps.boats.models import Boat
 
         boat_id = request.data.get("boat")

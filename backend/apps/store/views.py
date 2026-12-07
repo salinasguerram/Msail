@@ -1,3 +1,11 @@
+"""
+API de la Tienda: catálogo público (con búsqueda sin tildes), comprar y seguir pedidos, y el panel del vendedor
+(su tienda, Stripe, productos con fotos y formas de entrega).
+
+La lógica de los pedidos (cobrar, enviar, confirmar, liberar el pago, reclamos y reembolsos) está en services.py;
+acá solo se valida quién puede hacer qué.
+"""
+
 import logging
 from urllib.parse import urlencode
 
@@ -35,14 +43,17 @@ logger = logging.getLogger(__name__)
 
 
 def _app_url(path, **params):
+    """Link a una pantalla de la app web (para volver de Stripe o en los emails)."""
     return f"{settings.FRONTEND_URL.rstrip('/')}{path}" + (f"?{urlencode(params)}" if params else "")
 
 
 def _error(message, code=status.HTTP_400_BAD_REQUEST):
+    """Respuesta de error con el formato de siempre: {"detail": "..."}."""
     return Response({"detail": message}, status=code)
 
 
 def _visible_products(request):
+    """Productos que se ven en la Tienda (tienda aprobada y con cobros, publicados), sin los de usuarios bloqueados."""
     products = Product.objects.visible().select_related("seller__country").prefetch_related("photos", "boat_classes")
     hidden = hidden_user_ids(request.user)
     return products.exclude(seller__user_id__in=hidden) if hidden else products
@@ -98,6 +109,8 @@ class ProductListView(generics.ListAPIView):
 
 
 class ProductDetailView(generics.RetrieveAPIView):
+    """Ficha de un producto visible, con las formas de entrega de su tienda."""
+
     serializer_class = ProductDetailSerializer
     permission_classes = [permissions.AllowAny]
 
@@ -149,6 +162,7 @@ class CheckoutView(APIView):
 
 
 def _my_orders(user):
+    """Pedidos donde el usuario es el comprador o el vendedor."""
     return (
         Order.objects.filter(Q(buyer=user) | Q(seller__user=user))
         .prefetch_related(Prefetch("items__product", queryset=Product.objects.prefetch_related("photos")))
@@ -170,6 +184,8 @@ class OrderListView(generics.ListAPIView):
 
 
 class OrderDetailView(generics.RetrieveAPIView):
+    """Un pedido mío (como comprador o vendedor)."""
+
     serializer_class = OrderSerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -226,6 +242,7 @@ class OrderActionView(APIView):
 
 
 def _seller(request):
+    """La tienda del usuario; si todavía no la pidió, error 400 con el aviso."""
     seller = Seller.objects.filter(user=request.user).select_related("country").first()
     if seller is None:
         raise serializers.ValidationError({"detail": _("Primero pedí tu tienda.")})
@@ -296,6 +313,8 @@ class SellerStripeView(APIView):
 
 
 class MyProductsView(generics.ListCreateAPIView):
+    """Mis productos (todos, también pausados u ocultos) y cargar uno nuevo."""
+
     serializer_class = MyProductSerializer
     permission_classes = [permissions.IsAuthenticated]
     pagination_class = None
@@ -311,6 +330,8 @@ class MyProductsView(generics.ListCreateAPIView):
 
 
 class MyProductDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """Ver, editar o borrar uno de mis productos."""
+
     serializer_class = MyProductSerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -319,6 +340,8 @@ class MyProductDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 
 class MyProductPhotosView(APIView):
+    """Subir una foto a uno de mis productos (con límite de cantidad y de subidas por minuto)."""
+
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser]
     throttle_classes = [UploadThrottle]
@@ -356,6 +379,8 @@ class MyProductPhotoDetailView(APIView):
 
 
 class MyShippingView(generics.ListCreateAPIView):
+    """Mis formas de entrega y sumar una."""
+
     serializer_class = ShippingOptionSerializer
     permission_classes = [permissions.IsAuthenticated]
     pagination_class = None
@@ -368,6 +393,8 @@ class MyShippingView(generics.ListCreateAPIView):
 
 
 class MyShippingDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """Editar, pausar o borrar una de mis formas de entrega."""
+
     serializer_class = ShippingOptionSerializer
     permission_classes = [permissions.IsAuthenticated]
 

@@ -1,3 +1,8 @@
+"""
+Panel de la Tienda: aprobar, rechazar o suspender tiendas (se les avisa en la app y por email), ocultar productos
+que no cumplen las reglas y seguir los pedidos, con los reclamos sin resolver marcados en el menú.
+"""
+
 from django.contrib import admin, messages
 from django.db.models import Count, Q
 from django.utils import timezone
@@ -89,6 +94,7 @@ class SellerAdmin(ModelAdmin):
         return seller.n_sales
 
     def save_model(self, request, obj, form, change):
+        """Al cambiar el estado desde el formulario, se anota la fecha de aprobación y se avisa a la tienda."""
         changed_status = change and "status" in form.changed_data
         if obj.status == SellerStatus.APPROVED and not obj.approved_at:
             obj.approved_at = timezone.now()
@@ -97,6 +103,7 @@ class SellerAdmin(ModelAdmin):
             services.notify_seller_review(obj)
 
     def _set_status(self, request, queryset, new_status):
+        """Cambia el estado de varias tiendas a la vez y le avisa a cada una."""
         changed = 0
         for seller in queryset.exclude(status=new_status):
             seller.status = new_status
