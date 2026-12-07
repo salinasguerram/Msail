@@ -437,7 +437,7 @@ const en: Translations = {
     joinEdit: 'Edit my profile',
     joinLogin: 'Sign up or log in',
   },
-  track: { title: 'Race track', section: 'Race track', watch: 'Watch', boats_one: '{{count}} boat', boats_other: '{{count}} boats', demo: 'Simulated example tracks: this is how it will look once the real race GPX files are loaded.', demoShort: 'example', empty: 'This race has no tracks loaded yet.', startedAt: 'Start {{time}}', play: 'Play', pause: 'Pause', timeline: 'Race moment', liveResults: 'Positions', finalResults: 'Race results', boat: 'Boat', now: 'Now', maxSpeed: 'Max speed' },
+  track: { title: 'Race track', section: 'Race track', watch: 'Watch', boats_one: '{{count}} boat', boats_other: '{{count}} boats', demo: 'Simulated example tracks: this is how it will look once the real race GPX files are loaded.', demoShort: 'example', empty: 'This race has no tracks loaded yet.', startedAt: 'Start {{time}}', play: 'Play', pause: 'Pause', timeline: 'Race moment', liveResults: 'Positions', finalResults: 'Race results', boat: 'Boat', now: 'Now', maxSpeed: 'Max speed', gap: 'Gap', leader: 'Leader', retired: 'Retired', leaders: 'Leaders', allFleet: 'Whole fleet', toFinish: 'The leader has {{nm}} to go along the course.' },
   tabs: {
     services: 'Services',
     store: 'Shop',

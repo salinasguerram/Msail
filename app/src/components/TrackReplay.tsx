@@ -6,6 +6,7 @@ import Svg, { Circle, G, Polyline, Rect, Text as SvgText } from 'react-native-sv
 
 import type { RaceTrack } from '@/api/events';
 import { colors, fonts, radius, spacing } from '@/theme';
+import { buildCourse, indexAt, standingsAt } from '@/utils/leaderboard';
 
 const SPEEDS = [10, 30, 60] as const;
 const TICK_MS = 50;
@@ -16,58 +17,19 @@ type Boat = RaceTrack['boats'][number] & {
   ys: number[];
   /** Recorrido completo en coordenadas de pantalla ("x,y x,y ..."). */
   full: string;
-  finish: number;
 };
-
-/** Último índice con tiempo <= t (búsqueda binaria). */
-function indexAt(times: number[], t: number) {
-  let lo = 0;
-  let hi = times.length - 1;
-  if (t <= times[0]) return 0;
-  if (t >= times[hi]) return hi;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (times[mid] <= t) lo = mid;
-    else hi = mid - 1;
-  }
-  return lo;
-}
 
 /** Posición del barco en el tiempo t (interpolada entre dos puntos del GPS). */
 function positionAt(boat: Boat, t: number) {
-  const i = indexAt(boat.times, t);
+  const i = indexAt(boat.points, t);
   const j = Math.min(i + 1, boat.times.length - 1);
   const span = boat.times[j] - boat.times[i];
   const f = span > 0 ? Math.min(1, Math.max(0, (t - boat.times[i]) / span)) : 0;
   return { i, x: boat.xs[i] + (boat.xs[j] - boat.xs[i]) * f, y: boat.ys[i] + (boat.ys[j] - boat.ys[i]) * f };
 }
 
-/** Velocidad en nudos en los últimos 30 s antes de t. */
-function speedAt(boat: Boat, t: number) {
-  const i = indexAt(boat.times, t);
-  const j = indexAt(boat.times, t - 30);
-  if (i === j) return 0;
-  let nm = 0;
-  for (let k = j; k < i; k++) {
-    const [, la1, lo1] = boat.points[k];
-    const [, la2, lo2] = boat.points[k + 1];
-    nm += Math.hypot((la2 - la1) * 60, (lo2 - lo1) * 60 * Math.cos((la1 * Math.PI) / 180));
-  }
-  const hours = (boat.times[i] - boat.times[j]) / 3600;
-  return hours > 0 ? nm / hours : 0;
-}
-
-/** Distancia navegada hasta t (millas): para ordenar a los que todavía no llegaron. */
-function sailedAt(boat: Boat, t: number) {
-  const i = indexAt(boat.times, t);
-  let nm = 0;
-  for (let k = 0; k < i; k++) {
-    const [, la1, lo1] = boat.points[k];
-    const [, la2, lo2] = boat.points[k + 1];
-    nm += Math.hypot((la2 - la1) * 60, (lo2 - lo1) * 60 * Math.cos((la1 * Math.PI) / 180));
-  }
-  return nm;
-}
+/** Millas náuticas: con un decimal, o en metros por debajo de 0,1 mn. */
+const miles = (value: number) => (value < 0.1 ? `${Math.round(value * 1852)} m` : `${value.toFixed(1)} mn`);
 
 const clock = (seconds: number) => {
   const s = Math.max(0, Math.round(seconds));
@@ -92,6 +54,9 @@ export function TrackReplay({ track }: { track: RaceTrack }) {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(30);
   const [barWidth, setBarWidth] = useState(1);
+  // Seguir a los punteros: el tablero se acerca a los 3 primeros y los acompaña.
+  const [follow, setFollow] = useState(false);
+  const course = useMemo(() => buildCourse(track.boats), [track]);
 
   // Proyección plana (alcanza para las pocas millas de una carrera), ajustada al tablero con un margen.
   const boats = useMemo<Boat[]>(() => {
@@ -119,7 +84,6 @@ export function TrackReplay({ track }: { track: RaceTrack }) {
         xs,
         ys,
         full: xs.map((x, i) => `${x.toFixed(1)},${ys[i].toFixed(1)}`).join(' '),
-        finish: b.points[b.points.length - 1][0],
       };
     });
   }, [track, width, height]);
@@ -141,11 +105,38 @@ export function TrackReplay({ track }: { track: RaceTrack }) {
   }, [playing, speed, end]);
 
   const positions = boats.map((boat) => ({ boat, ...positionAt(boat, time) }));
-  // Orden: primero los que llegaron (por hora de llegada); después, los que más navegaron.
-  const ranking = [...boats]
-    .map((boat) => ({ boat, finished: time >= boat.finish, sailed: sailedAt(boat, time), speed: speedAt(boat, time) }))
-    .sort((a, b) => (a.finished && b.finished ? a.boat.finish - b.boat.finish : a.finished ? -1 : b.finished ? 1 : b.sailed - a.sailed));
-  const finishedCount = ranking.filter((r) => r.finished).length;
+  const byId = new Map(positions.map((p) => [p.boat.id, p]));
+  const ranking = course
+    ? standingsAt(course, track.boats, time).flatMap((row) => {
+        const p = byId.get(row.id);
+        return p ? [{ ...row, boat: p.boat }] : [];
+      })
+    : [];
+  const finishedCount = ranking.filter((r) => r.finished || r.out).length;
+  const allDone = finishedCount === ranking.length;
+
+  // Vista: todo el campo, o de cerca sobre los 3 primeros (sin acercarse de más, para que se entienda dónde están).
+  let view = { x: 0, y: 0, w: width, h: height };
+  if (follow) {
+    const lead = ranking.filter((r) => !r.out).slice(0, 3).map((r) => byId.get(r.id)!);
+    if (lead.length) {
+      const xs = lead.map((p) => p.x);
+      const ys = lead.map((p) => p.y);
+      const pad = 48;
+      let w = Math.max(Math.max(...xs) - Math.min(...xs) + pad * 2, width / 4);
+      let h = Math.max(Math.max(...ys) - Math.min(...ys) + pad * 2, height / 4);
+      // Misma proporción que el tablero.
+      if (w / h > width / height) h = (w * height) / width;
+      else w = (h * width) / height;
+      w = Math.min(w, width);
+      h = Math.min(h, height);
+      const cx = (Math.max(...xs) + Math.min(...xs)) / 2;
+      const cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+      view = { x: cx - w / 2, y: cy - h / 2, w, h };
+    }
+  }
+  // Al acercarse, los barcos, las líneas y los nombres conservan su tamaño en pantalla.
+  const k = view.w / width;
   const progress = end > start ? (time - start) / (end - start) : 0;
   const startTime = new Date(start * 1000).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' });
 
@@ -154,11 +145,11 @@ export function TrackReplay({ track }: { track: RaceTrack }) {
   return (
     <View style={{ gap: spacing.md }}>
       <View style={styles.board}>
-        <Svg width={width} height={height}>
-          <Rect x={0} y={0} width={width} height={height} fill="#0b2340" />
+        <Svg width={width} height={height} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}>
+          <Rect x={view.x} y={view.y} width={view.w} height={view.h} fill="#0b2340" />
           {/* Recorrido completo, tenue. */}
           {boats.map((boat) => (
-            <Polyline key={`full-${boat.id}`} points={boat.full} fill="none" stroke={boat.color} strokeOpacity={0.14} strokeWidth={1} />
+            <Polyline key={`full-${boat.id}`} points={boat.full} fill="none" stroke={boat.color} strokeOpacity={0.14} strokeWidth={1 * k} />
           ))}
           {/* Lo navegado hasta ahora, con el color del barco. */}
           {positions.map(({ boat, i, x, y }) => {
@@ -167,12 +158,12 @@ export function TrackReplay({ track }: { track: RaceTrack }) {
               .map((px, n) => `${px.toFixed(1)},${boat.ys[n].toFixed(1)}`)
               .concat(`${x.toFixed(1)},${y.toFixed(1)}`)
               .join(' ');
-            return <Polyline key={`done-${boat.id}`} points={done} fill="none" stroke={boat.color} strokeOpacity={0.9} strokeWidth={1.6} />;
+            return <Polyline key={`done-${boat.id}`} points={done} fill="none" stroke={boat.color} strokeOpacity={0.9} strokeWidth={1.6 * k} />;
           })}
           {positions.map(({ boat, x, y }) => (
             <G key={`boat-${boat.id}`}>
-              <Circle cx={x} cy={y} r={4.5} fill={boat.color} stroke="#0b2340" strokeWidth={1.5} />
-              <SvgText x={x + 7} y={y + 4} fill="#e6edf7" fontSize={10} fontWeight="700">
+              <Circle cx={x} cy={y} r={4.5 * k} fill={boat.color} stroke="#0b2340" strokeWidth={1.5 * k} />
+              <SvgText x={x + 7 * k} y={y + 4 * k} fill="#e6edf7" fontSize={10 * k} fontWeight="700">
                 {boat.boat_name}
               </SvgText>
             </G>
@@ -182,6 +173,17 @@ export function TrackReplay({ track }: { track: RaceTrack }) {
           <Text style={styles.clockMain}>{clock(time - start)}</Text>
           <Text style={styles.clockSub}>{t('track.startedAt', { time: startTime })}</Text>
         </View>
+        {ranking.length > 1 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: follow }}
+            onPress={() => setFollow((f) => !f)}
+            style={[styles.follow, follow && styles.followOn]}
+          >
+            <Ionicons name={follow ? 'contract-outline' : 'trophy-outline'} size={15} color="#fff" />
+            <Text style={styles.followText}>{t(follow ? 'track.allFleet' : 'track.leaders')}</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <View style={styles.controls}>
@@ -225,24 +227,39 @@ export function TrackReplay({ track }: { track: RaceTrack }) {
       </View>
 
       <View style={styles.results}>
-        <Text style={styles.resultsTitle}>{t(finishedCount === boats.length ? 'track.finalResults' : 'track.liveResults')}</Text>
+        <Text style={styles.resultsTitle}>{t(allDone ? 'track.finalResults' : 'track.liveResults')}</Text>
         <View style={styles.row}>
           <Text style={[styles.head, { flex: 1 }]}>{t('track.boat')}</Text>
-          <Text style={[styles.head, styles.num]}>{t('track.now')}</Text>
-          <Text style={[styles.head, styles.num]}>{t('track.maxSpeed')}</Text>
+          <Text style={[styles.head, styles.num]}>{t('track.gap')}</Text>
+          <Text style={[styles.head, styles.num]}>{t(allDone ? 'track.maxSpeed' : 'track.now')}</Text>
         </View>
-        {ranking.map(({ boat, finished, speed: now }, index) => (
-          <View key={boat.id} style={styles.row}>
-            <View style={[styles.swatch, { backgroundColor: boat.color }]} />
-            <Text style={styles.pos}>{String(index + 1).padStart(2, '0')}</Text>
+        {ranking.map((row) => (
+          <View key={row.id} style={styles.row}>
+            <View style={[styles.swatch, { backgroundColor: row.boat.color }]} />
+            <Text style={styles.pos}>{row.out ? '–' : String(row.rank).padStart(2, '0')}</Text>
             <Text style={styles.name} numberOfLines={1}>
-              {boat.boat_name}
-              {boat.sail_number ? <Text style={styles.sail}> {boat.sail_number}</Text> : null}
+              {row.boat.boat_name}
+              {row.boat.sail_number ? <Text style={styles.sail}> {row.boat.sail_number}</Text> : null}
             </Text>
-            <Text style={[styles.value, styles.num]}>{finished ? '🏁' : `${now.toFixed(1)} kn`}</Text>
-            <Text style={[styles.value, styles.num]}>{boat.max_speed_kn.toFixed(1)} kn</Text>
+            <Text style={[styles.value, styles.num, row.rank === 1 && !row.out && { color: '#facc15' }]}>
+              {row.out
+                ? t('track.retired')
+                : row.finishGap !== null
+                  ? row.finishGap === 0
+                    ? '🏁'
+                    : `+${clock(row.finishGap)}`
+                  : row.rank === 1
+                    ? t('track.leader')
+                    : `+${miles(row.behind)}`}
+            </Text>
+            <Text style={[styles.value, styles.num]}>
+              {allDone ? `${row.boat.max_speed_kn.toFixed(1)} kn` : row.finished ? '🏁' : row.out ? '–' : `${row.speed.toFixed(1)} kn`}
+            </Text>
           </View>
         ))}
+        {ranking[0] && !ranking[0].finished && !ranking[0].out ? (
+          <Text style={styles.note}>{t('track.toFinish', { nm: miles(ranking[0].dtf) })}</Text>
+        ) : null}
       </View>
     </View>
   );
@@ -297,4 +314,21 @@ const styles = StyleSheet.create({
   sail: { color: colors.textMuted, fontWeight: '400', fontSize: 12 },
   value: { color: colors.text, fontSize: 14 },
   num: { width: 66, textAlign: 'right' },
+  note: { color: colors.textMuted, fontSize: 11, marginTop: spacing.xs },
+  follow: {
+    position: 'absolute',
+    top: spacing.sm,
+    right: spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.35)',
+    backgroundColor: 'rgba(5,11,24,0.8)',
+  },
+  followOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  followText: { color: '#fff', fontWeight: '700', fontSize: 12 },
 });

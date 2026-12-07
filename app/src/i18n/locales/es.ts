@@ -435,7 +435,7 @@ const es = {
     joinEdit: 'Editar mi perfil',
     joinLogin: 'Crear cuenta o entrar',
   },
-  track: { title: 'Track de la carrera', section: 'Track de la carrera', watch: 'Ver', boats_one: '{{count}} barco', boats_other: '{{count}} barcos', demo: 'Recorridos simulados de ejemplo: así se va a ver cuando se carguen los GPX reales de la carrera.', demoShort: 'ejemplo', empty: 'Esta carrera todavía no tiene recorridos cargados.', startedAt: 'Largada {{time}}', play: 'Reproducir', pause: 'Pausar', timeline: 'Momento de la carrera', liveResults: 'Posiciones', finalResults: 'Resultados de la carrera', boat: 'Velero', now: 'Ahora', maxSpeed: 'Vel. máx.' },
+  track: { title: 'Track de la carrera', section: 'Track de la carrera', watch: 'Ver', boats_one: '{{count}} barco', boats_other: '{{count}} barcos', demo: 'Recorridos simulados de ejemplo: así se va a ver cuando se carguen los GPX reales de la carrera.', demoShort: 'ejemplo', empty: 'Esta carrera todavía no tiene recorridos cargados.', startedAt: 'Largada {{time}}', play: 'Reproducir', pause: 'Pausar', timeline: 'Momento de la carrera', liveResults: 'Posiciones', finalResults: 'Resultados de la carrera', boat: 'Velero', now: 'Ahora', maxSpeed: 'Vel. máx.', gap: 'Dif.', leader: 'Primero', retired: 'Abandonó', leaders: 'Punteros', allFleet: 'Toda la flota', toFinish: 'Al primero le faltan {{nm}} para llegar, siguiendo el recorrido.' },
   tabs: {
     services: 'Servicios',
     store: 'Tienda',
