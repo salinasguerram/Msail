@@ -64,7 +64,8 @@ export function EventWaters({ event }: { event: EventDetail }) {
         {event.venue ? (
           <>
             <View style={styles.placeDivider} />
-            <Text style={[styles.placeText, { flex: 1 }]} numberOfLines={1}>
+            {/* La sede suele ser larga: en el celular puede ir en dos líneas antes de cortarse. */}
+            <Text style={[styles.placeText, { flex: 1 }]} numberOfLines={2}>
               {event.venue}
             </Text>
           </>

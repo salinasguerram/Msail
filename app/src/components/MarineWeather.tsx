@@ -54,7 +54,7 @@ function localHour(iso: string, offsetSeconds: number) {
  */
 export function MarineWeather({ area, forecast, placeName }: { area: AreaForecast; forecast: Forecast; placeName: string }) {
   const { t, i18n } = useTranslation();
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const [kind, setKind] = useState<FieldKind>('wind');
   const [hour, setHour] = useState(0);
   const available = (k: FieldKind) => (k === 'wind' ? true : k === 'waves' ? area.has_waves : area.has_currents);
@@ -128,7 +128,8 @@ export function MarineWeather({ area, forecast, placeName }: { area: AreaForecas
               </View>
             </View>
           </View>
-          <View style={styles.legend}>
+          {/* En celulares angostos la escala es más corta, para que el nombre del lugar no se corte. */}
+          <View style={[styles.legend, width < 360 && { width: 96 }]}>
             <View style={styles.legendBar}>
               {scale.map((step) => (
                 <View key={step.value} style={[styles.legendStep, { backgroundColor: step.color }]} />
