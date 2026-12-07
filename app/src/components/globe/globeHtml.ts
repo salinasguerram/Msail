@@ -896,11 +896,33 @@ export function globeHtml({
       // Logo de MSAIL: vuelve a la vista inicial (como al abrir la home) y se vuelve a ajustar solo al tamaño.
       interacted = false;
       globe.pointOfView({ lat: msg.lat, lng: msg.lng, altitude: fillAltitude() }, TRANSITION_MS);
+    } else if (msg.type === 'pointer') {
+      replayPointer(msg);
     } else if (msg.type === 'fly') {
       // Botón Explorar: vuela hacia la zona de la persona, más cerca, para ver lo que hay alrededor.
       interacted = true;
       controls.autoRotate = false;
       globe.pointOfView({ lat: msg.lat, lng: msg.lng, altitude: msg.altitude }, TRANSITION_MS);
+    }
+  }
+
+  // Gestos reenviados por la página de afuera (en la vista de celular del navegador de la compu, el mouse imita un
+  // dedo y el arrastre no siempre entra al planeta): se reproducen acá sobre lo que haya en ese punto, como si
+  // hubieran llegado directo. Si al soltar casi no se movió, también es un toque (para los pines y el planeta).
+  var replay = null;
+  function replayPointer(m) {
+    if (m.phase === 'down') {
+      var hit = document.elementFromPoint(m.x, m.y);
+      if (!hit) return;
+      replay = { target: hit, x0: m.x, y0: m.y };
+    }
+    if (!replay) return;
+    var type = m.phase === 'down' ? 'pointerdown' : m.phase === 'move' ? 'pointermove' : 'pointerup';
+    var init = { pointerId: 1, pointerType: 'mouse', isPrimary: true, clientX: m.x, clientY: m.y, bubbles: true, cancelable: true, button: 0, buttons: m.phase === 'up' ? 0 : 1 };
+    replay.target.dispatchEvent(new PointerEvent(type, init));
+    if (m.phase === 'up') {
+      if (Math.abs(m.x - replay.x0) < 6 && Math.abs(m.y - replay.y0) < 6) replay.target.dispatchEvent(new MouseEvent('click', init));
+      replay = null;
     }
   }
 

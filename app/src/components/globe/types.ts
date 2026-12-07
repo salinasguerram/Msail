@@ -60,6 +60,8 @@ export type ToGlobe =
   | { type: 'fly'; lat: number; lng: number; altitude: number }
   | { type: 'reset'; lat: number; lng: number }
   | { type: 'zoom'; factor: number }
+  /** Un gesto que llegó a la página de afuera en vez de al planeta (ver Globe.web.tsx); x, y relativos al planeta. */
+  | { type: 'pointer'; phase: 'down' | 'move' | 'up'; x: number; y: number }
   | { type: 'view'; mode: 'explore' | 'background' | 'place'; lat?: number; lng?: number; altitude?: number }
   | { type: 'field'; kind: 'wind' | 'waves' | 'currents'; step: number; cells: FieldCell[] | null }
   | { type: 'frame'; w: number; h: number; dx: number; dy: number };

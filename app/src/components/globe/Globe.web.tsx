@@ -93,6 +93,45 @@ export function Globe({ points, layers, selected, wind, home, focus, reset, view
     if (ready && reset) send({ type: 'reset', lat: reset.lat, lng: reset.lng });
   }, [ready, reset]);
 
+  // Normalmente los gestos sobre el planeta entran directo al iframe y esta página no los ve. Pero en la vista de
+  // celular del navegador de la compu (el mouse imita un dedo), si hay algo de la app encima de una parte del planeta,
+  // el navegador le da el arrastre a esta página con el iframe como destino y el planeta no se movía. Solo en ese
+  // caso se le reenvía el gesto al planeta, que lo reproduce adentro.
+  useEffect(() => {
+    const el = iframe.current;
+    if (!ready || !el) return undefined;
+    let down = false;
+    const at = (e: PointerEvent, phase: 'down' | 'move' | 'up') => {
+      const rect = el.getBoundingClientRect();
+      send({ type: 'pointer', phase, x: e.clientX - rect.left, y: e.clientY - rect.top });
+    };
+    const onDown = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      down = true;
+      // Así el resto del arrastre sigue llegando aunque pase por encima de otra cosa.
+      el.setPointerCapture?.(e.pointerId);
+      at(e, 'down');
+    };
+    const onMove = (e: PointerEvent) => {
+      if (down) at(e, 'move');
+    };
+    const onUp = (e: PointerEvent) => {
+      if (!down) return;
+      down = false;
+      at(e, 'up');
+    };
+    el.addEventListener('pointerdown', onDown);
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerup', onUp);
+    el.addEventListener('pointercancel', onUp);
+    return () => {
+      el.removeEventListener('pointerdown', onDown);
+      el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerup', onUp);
+      el.removeEventListener('pointercancel', onUp);
+    };
+  }, [ready]);
+
   return (
     <View style={style} accessibilityLabel={accessibilityLabel}>
       {createElement('iframe', {
