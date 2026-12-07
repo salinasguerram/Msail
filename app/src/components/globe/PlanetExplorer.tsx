@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { TFunction } from 'i18next';
 
 import { getCountries } from '@/api/catalogs';
@@ -173,10 +173,16 @@ export function usePlanet({ initialWind = false }: { initialWind?: boolean } = {
 export type Planet = ReturnType<typeof usePlanet>;
 
 /** Chips para mostrar u ocultar regatas, marinas y profesionales en el planeta. */
-export function LayerChips({ planet }: { planet: Planet }) {
+/**
+ * Botones de las capas (regatas, marinas, profesionales). `oneLine` (celular): van en una sola fila, más compactos y
+ * sin estirarse; si la pantalla es muy angosta, cada uno se achica y corta el texto con «…».
+ */
+export function LayerChips({ planet, oneLine = false }: { planet: Planet; oneLine?: boolean }) {
   const { t } = useTranslation();
+  // Celulares muy angostos (menos de 360 px): todavía más compactos, para no tener que cortar el texto.
+  const tiny = useWindowDimensions().width < 360;
   return (
-    <View style={styles.layers}>
+    <View style={oneLine ? [styles.layersOneLine, tiny && { gap: 4 }] : styles.layers}>
       {KINDS.map((kind) => {
         const on = planet.layers[kind];
         return (
@@ -185,10 +191,10 @@ export function LayerChips({ planet }: { planet: Planet }) {
             accessibilityRole="checkbox"
             accessibilityState={{ checked: on }}
             onPress={() => planet.toggleLayer(kind)}
-            style={({ pressed }) => [styles.layer, !on && styles.layerOff, pressed && { opacity: 0.7 }]}
+            style={({ pressed }) => [styles.layer, oneLine && styles.layerOneLine, oneLine && tiny && styles.layerTiny, !on && styles.layerOff, pressed && { opacity: 0.7 }]}
           >
             <View style={[styles.dot, { backgroundColor: on ? POINT_COLORS[kind] : colors.border }]} />
-            <Text style={[styles.layerText, !on && { color: colors.textMuted }]}>
+            <Text style={[styles.layerText, oneLine && styles.layerTextOneLine, oneLine && tiny && { fontSize: 10.5 }, !on && { color: colors.textMuted }]} numberOfLines={1}>
               {t(`planet.layers.${kind}`)} · {planet.counts[kind]}
             </Text>
           </Pressable>
@@ -371,6 +377,10 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
+  layersOneLine: { flexDirection: 'row', gap: 6 },
+  layerOneLine: { flexShrink: 1, minWidth: 0, gap: 5, paddingHorizontal: spacing.sm },
+  layerTiny: { gap: 4, paddingHorizontal: 5 },
+  layerTextOneLine: { flexShrink: 1, fontSize: 11.5 },
   layerOff: { backgroundColor: 'transparent' },
   layerText: { color: colors.text, fontSize: 12, fontWeight: '600' },
   dot: { width: 10, height: 10, borderRadius: 5 },

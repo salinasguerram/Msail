@@ -248,7 +248,7 @@ function CompactOverlay({
           <ZonePanel planet={planet} maxHeight={Math.max(140, Math.round(height * 0.3))} />
         ) : (
           <>
-            <LayerChips planet={planet} />
+            <LayerChips planet={planet} oneLine />
             <Text style={[styles.hint, styles.shadow]}>{t('planet.hint')}</Text>
           </>
         )}
