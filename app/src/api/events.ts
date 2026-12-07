@@ -72,8 +72,26 @@ export function getEvents(filters: EventFilters, page = 1) {
     query.set('from', from);
     query.set('to', to);
   }
+  const path = `/events/?${query}`;
   // Con sesión se manda el token: lo necesita "Siguiendo" (y no cambia nada en las demás pestañas).
-  return api<Page<EventSummary>>(`/events/?${query}`, { auth: following });
+  if (following) return api<Page<EventSummary>>(path, { auth: true });
+  return shared(path, () => api<Page<EventSummary>>(path, { auth: false }));
+}
+
+/**
+ * El mismo pedido del calendario hecho por dos partes de la pantalla a la vez (en el inicio, «Hoy» y «Regata de la
+ * semana» piden las regatas en vivo) sale una sola vez: se reusa la respuesta durante unos segundos.
+ */
+const SHARED_MS = 30_000;
+const recent = new Map<string, { at: number; request: Promise<Page<EventSummary>> }>();
+
+function shared(path: string, load: () => Promise<Page<EventSummary>>) {
+  const hit = recent.get(path);
+  if (hit && Date.now() - hit.at < SHARED_MS) return hit.request;
+  const request = load();
+  recent.set(path, { at: Date.now(), request });
+  request.catch(() => recent.delete(path)); // si falla, el próximo intento vuelve a pedirlo
+  return request;
 }
 
 export type EventCategory = { name: string; boat_class: string | null; notes: string };
@@ -223,7 +241,7 @@ export const getEventFleet = (slug: string) => api<EventFleet>(`/events/${encode
 export const setFleetEntry = (slug: string, boat: number, entered: boolean) =>
   api<EventFleet>(`/events/${encodeURIComponent(slug)}/fleet/`, { method: entered ? 'POST' : 'DELETE', body: { boat } });
 
-export const getRaceTrack = (id: number | string) => api<RaceTrack>(`/events/tracks/${id}/`, { auth: false });
+export const getRaceTrack = (id: number | string) => api<RaceTrack>(`/events/tracks/${id}/`);
 
 // Con token si hay sesión, para saber si la sigo.
 export const getEvent = (slug: string) => api<EventDetail>(`/events/${encodeURIComponent(slug)}/`);
@@ -234,4 +252,4 @@ export const setFollowing = (slug: string, follow: boolean) =>
   });
 
 export const getEventMedia = (slug: string, page = 1) =>
-  api<Page<EventMedia>>(`/events/${encodeURIComponent(slug)}/media/?page=${page}`, { auth: false });
+  api<Page<EventMedia>>(`/events/${encodeURIComponent(slug)}/media/?page=${page}`);

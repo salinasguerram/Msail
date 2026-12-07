@@ -5,6 +5,7 @@ Una sola respuesta liviana (sin fotos ni textos largos) para dibujar todo de una
 El detalle de cada punto se abre en su pantalla (regata, marina o profesional).
 """
 
+from django.core.cache import cache
 from django.db.models import Avg, Count, Q
 from django.db.models.functions import Coalesce
 from django.utils import timezone
@@ -103,12 +104,23 @@ def professional_points():
         }
 
 
+POINTS_CACHE_SECONDS = 5 * 60
+
+
 class MapPointsView(APIView):
     """GET /api/map/points/ → {"points": [...], "counts": {"event": n, "marina": n, "professional": n}}"""
 
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
-        points = [*event_points(), *marina_points(), *professional_points()]
-        counts = {kind: sum(1 for p in points if p["kind"] == kind) for kind in ("event", "marina", "professional")}
-        return Response({"points": points, "counts": counts})
+        # Es lo primero que carga cada visita (el planeta del inicio) y es igual para todos: se arma una vez cada
+        # 5 minutos por idioma, en vez de leer regatas, marinas y profesionales en cada pedido. Lo que se cambia en el
+        # panel aparece en el planeta como mucho 5 minutos después.
+        key = f"map-points:{get_language()}"
+        data = cache.get(key)
+        if data is None:
+            points = [*event_points(), *marina_points(), *professional_points()]
+            counts = {kind: sum(1 for p in points if p["kind"] == kind) for kind in ("event", "marina", "professional")}
+            data = {"points": points, "counts": counts}
+            cache.set(key, data, POINTS_CACHE_SECONDS)
+        return Response(data)

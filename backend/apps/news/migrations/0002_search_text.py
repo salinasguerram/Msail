@@ -7,6 +7,10 @@ def fill_search_text(apps, schema_editor):
     # El modelo histórico no tiene build_search_text: se usa el modelo actual.
     from apps.news.models import Article
 
+    # En una base nueva (tests) no hay notas: se sale antes de tocar las regatas, que según el orden en que corran
+    # las migraciones pueden no tener todavía todas las columnas del modelo actual.
+    if not apps.get_model("news", "Article").objects.exists():
+        return
     # Solo los campos que existen en este punto (migraciones posteriores agregan otros).
     fields = ["id", "title", "summary", "body", "author", "country", "event"]
     for article in Article.objects.only(*fields).select_related("country", "event").defer("event__search_text"):
