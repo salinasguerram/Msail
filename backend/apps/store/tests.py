@@ -74,6 +74,16 @@ class CatalogTests(StoreBase):
         self.assertEqual(len(self.client.get("/api/store/products/?q=vela").data["results"]), 1)
         self.assertEqual(len(self.client.get("/api/store/products/?category=apparel").data["results"]), 1)
 
+    def test_search_ignores_accents_and_finds_the_shop_name(self):
+        Product.objects.create(seller=self.seller, title="Cabo de Dyneema para escotín", price=12)
+        search = lambda q: {p["title"] for p in self.client.get("/api/store/products/", {"q": q}).data["results"]}  # noqa: E731
+        self.assertEqual(search("ESCOTIN dyneema"), {"Cabo de Dyneema para escotín"})
+        self.assertEqual(search("escotín"), {"Cabo de Dyneema para escotín"})
+        # El nombre de la tienda también se busca, y se actualiza si la tienda lo cambia.
+        self.seller.name = "Velería Náutica Sur"
+        self.seller.save()
+        self.assertEqual(len(search("veleria nautica")), 3)
+
     def test_blocked_sellers_are_hidden(self):
         Block.objects.create(blocker=self.buyer, blocked=self.owner)
         self.client.force_authenticate(self.buyer)

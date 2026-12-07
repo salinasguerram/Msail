@@ -18,7 +18,7 @@ import {
   type StoreCategory,
 } from '@/api/store';
 import { useBoatClasses } from '@/api/useBoatClasses';
-import { errorMessage } from '@/auth/errors';
+import { errorMessage, fieldErrors } from '@/auth/errors';
 import { withAuth } from '@/auth/withAuth';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -93,12 +93,9 @@ function ProductFormScreen() {
       notify(product ? t('store.saved') : t('store.createdAddPhotos'), 'success');
       if (product) router.back();
     } catch (e) {
-      const data = (e as { data?: Record<string, string[]> }).data;
-      if (data && typeof data === 'object') {
-        setErrors(Object.fromEntries(Object.entries(data).map(([k, v]) => [k, Array.isArray(v) ? v[0] : String(v)])));
-      } else {
-        notify(errorMessage(e, t), 'error');
-      }
+      const fields = fieldErrors(e);
+      if (fields) setErrors(fields);
+      else notify(errorMessage(e, t), 'error');
     } finally {
       setBusy(false);
     }

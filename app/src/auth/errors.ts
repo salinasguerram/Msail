@@ -21,6 +21,16 @@ export function fieldError(error: unknown, field: string): string | undefined {
   return error instanceof ApiError ? error.field(field) : undefined;
 }
 
+/**
+ * Todos los errores por campo que devolvió la API, el primero de cada uno: `{ name: 'Obligatorio.' }`.
+ * Null si el error no vino con campos (sin conexión, error del servidor...).
+ */
+export function fieldErrors(error: unknown): Record<string, string> | null {
+  const data = (error as { data?: unknown } | null)?.data;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  return Object.fromEntries(Object.entries(data).map(([key, value]) => [key, Array.isArray(value) ? String(value[0]) : String(value)]));
+}
+
 export const isEmail = (value: string) => /^\S+@\S+\.\S+$/.test(value.trim());
 
 /** La API respondió que eso no existe (o ya no está publicado). */

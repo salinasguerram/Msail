@@ -17,6 +17,8 @@ from django.db import models
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.text import normalize
+
 
 def money(value):
     return Decimal(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
@@ -71,6 +73,12 @@ class Seller(models.Model):
 
     def __str__(self):
         return self.name
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        # El nombre de la tienda está en el texto de búsqueda de sus productos: si cambia, se rehace.
+        for product in self.products.all():
+            product.refresh_search_text()
 
     @property
     def commission(self):
@@ -129,6 +137,8 @@ class Product(models.Model):
     is_active = models.BooleanField(_("publicado"), default=True, help_text=_("El vendedor lo pausa o lo publica."))
     is_hidden = models.BooleanField(_("oculto por MSAIL"), default=False)
     hidden_reason = models.CharField(_("motivo"), max_length=200, blank=True, help_text=_("Se le muestra al vendedor."))
+    # Nombre, descripción y tienda sin tildes y en minúsculas, para que «velería» encuentre «Veleria» (y al revés).
+    search_text = models.TextField(editable=False, blank=True, default="")
     created_at = models.DateTimeField(_("creado"), auto_now_add=True)
     updated_at = models.DateTimeField(_("actualizado"), auto_now=True)
 
@@ -145,6 +155,17 @@ class Product(models.Model):
 
     def __str__(self):
         return self.title
+
+    def build_search_text(self):
+        return normalize(" ".join(p for p in [self.title, self.description, self.seller.name if self.seller_id else ""] if p))
+
+    def refresh_search_text(self):
+        """Recalcula el texto de búsqueda sin tocar el resto (ni la fecha de actualización)."""
+        Product.objects.filter(pk=self.pk).update(search_text=self.build_search_text())
+
+    def save(self, *args, **kwargs):
+        self.search_text = self.build_search_text()
+        super().save(*args, **kwargs)
 
     @property
     def in_stock(self):

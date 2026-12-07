@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 from apps.accounts.permissions import VerifiedEmailForActions
 from apps.premium.permissions import PremiumForActions
 from apps.core.params import is_id
+from apps.core.text import normalize
 from apps.core.photos import PhotoUploadSerializer, UploadThrottle, check_limit
 from apps.moderation.models import hidden_user_ids
 from apps.sailing.models import BoatClass
@@ -84,8 +85,9 @@ class ProductListView(generics.ListAPIView):
     def get_queryset(self):
         products = _visible_products(self.request)
         params = self.request.query_params
-        if q := params.get("q", "").strip():
-            products = products.filter(Q(title__icontains=q) | Q(description__icontains=q) | Q(seller__name__icontains=q))
+        # Cada palabra tiene que aparecer (sin importar tildes ni mayúsculas) en el nombre, la descripción o la tienda.
+        for word in normalize(params.get("q", "")).split()[:8]:
+            products = products.filter(search_text__contains=word)
         if category := params.get("category"):
             products = products.filter(category=category)
         if boat_class := params.get("class"):
