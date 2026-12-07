@@ -411,6 +411,7 @@ const es = {
     levels: { club: 'Club', regional: 'Regional', national: 'Nacional', continental: 'Continental', world: 'Mundial' },
     empty: 'Todavía no hay resultados oficiales cargados para el ranking {{season}}.',
     noEntries: 'No hay navegantes con puntos en esta categoría.',
+    loadError: 'No pudimos cargar el ranking.',
     regattas_one: '{{count}} regata',
     regattas_other: '{{count}} regatas',
     place: '{{position}}º de {{fleet}}',

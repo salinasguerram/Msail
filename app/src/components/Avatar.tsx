@@ -13,6 +13,17 @@ type Props = {
   onPress?: () => void;
 };
 
+/** Iniciales para el avatar sin foto: «Santiago Lange» → «SL». */
+export function nameInitials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+}
+
 export function Avatar({ uri, initials, size = 64, loading = false, onPress }: Props) {
   const { t } = useTranslation();
   const circle = { width: size, height: size, borderRadius: size / 2 };

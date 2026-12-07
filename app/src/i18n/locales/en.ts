@@ -413,6 +413,7 @@ const en: Translations = {
     levels: { club: 'Club', regional: 'Regional', national: 'National', continental: 'Continental', world: 'World' },
     empty: 'There are no official results for the {{season}} ranking yet.',
     noEntries: 'No sailors have points in this category.',
+    loadError: "We couldn't load the ranking.",
     regattas_one: '{{count}} regatta',
     regattas_other: '{{count}} regattas',
     place: '{{position}} of {{fleet}}',
