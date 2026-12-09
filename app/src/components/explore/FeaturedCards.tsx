@@ -65,34 +65,34 @@ function FeaturedCard({ card }: { card: HomeFeature }) {
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.9 }]}
     >
       {card.image ? <Image source={{ uri: card.image }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
-      <View style={styles.shade} />
-      <View style={styles.body}>
+      {card.image ? <View style={styles.shade} /> : null}
+      <View style={[styles.body, card.image ? styles.bodyOverPhoto : null]}>
         <Text style={styles.label} numberOfLines={1}>
           {label}
         </Text>
-        <Text style={styles.title} numberOfLines={2}>
+        <Text style={styles.title} numberOfLines={1}>
           {card.title}
         </Text>
-        {card.subtitle ? (
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {card.subtitle}
-          </Text>
-        ) : null}
-        {card.video_url ? (
-          <View style={styles.play}>
-            <Ionicons name="play" size={14} color="#fff" />
-          </View>
-        ) : card.event ? (
-          <View style={styles.action}>
-            <Text style={styles.actionText}>{t('explore.seeRegatta')}</Text>
-            <Ionicons name="arrow-forward" size={14} color="#fff" />
-          </View>
-        ) : card.article ? (
-          <View style={styles.action}>
-            <Text style={styles.actionText}>{t('explore.readNews')}</Text>
-            <Ionicons name="arrow-forward" size={14} color="#fff" />
-          </View>
-        ) : null}
+        {/* Abajo, en una sola línea: el lugar y la acción (o el botón de reproducir). */}
+        <View style={styles.footer}>
+          {card.subtitle ? (
+            <Text style={styles.subtitle} numberOfLines={1}>
+              {card.subtitle}
+            </Text>
+          ) : null}
+          {card.video_url ? (
+            <View style={styles.play}>
+              <Ionicons name="play" size={11} color="#fff" />
+            </View>
+          ) : card.event || card.article ? (
+            <View style={styles.action}>
+              <Text style={styles.actionText} numberOfLines={1}>
+                {t(card.event ? 'explore.seeRegatta' : 'explore.readNews')}
+              </Text>
+              <Ionicons name="arrow-forward" size={12} color="#fff" />
+            </View>
+          ) : null}
+        </View>
       </View>
     </Pressable>
   );
@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   newsLink: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing.xs },
   newsText: { color: colors.text, fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
   card: {
-    height: 104,
+    height: 66,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: 'rgba(120,160,230,0.35)',
@@ -111,22 +111,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   // Oscurece la mitad izquierda para que el texto se lea sobre la foto.
-  shade: { position: 'absolute', top: 0, bottom: 0, left: 0, right: '40%', backgroundColor: 'rgba(5,11,24,0.72)' },
-  body: { paddingHorizontal: spacing.lg, gap: 2, maxWidth: '68%' },
-  label: { color: '#c9d6ee', fontSize: 11, fontWeight: '600' },
-  title: { color: '#fff', fontFamily: fonts.heading, fontSize: 17, lineHeight: 20, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 6 },
-  subtitle: { color: '#d5deef', fontSize: 12 },
+  shade: { position: 'absolute', top: 0, bottom: 0, left: 0, right: '15%', backgroundColor: 'rgba(5,11,24,0.72)' },
+  body: { paddingHorizontal: spacing.md, gap: 1 },
+  // Sobre una foto, el texto queda en la parte oscurecida.
+  bodyOverPhoto: { maxWidth: '82%' },
+  label: { color: '#c9d6ee', fontSize: 10, fontWeight: '600' },
+  title: { color: '#fff', fontFamily: fonts.heading, fontSize: 15, lineHeight: 18, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 6 },
+  subtitle: { flexShrink: 1, color: '#d5deef', fontSize: 12 },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   play: {
-    marginTop: spacing.xs,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
     borderWidth: 1.5,
     borderColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingLeft: 2,
+    paddingLeft: 1,
   },
-  action: { marginTop: spacing.xs, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  actionText: { color: '#fff', fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
+  action: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 3 },
+  actionText: { color: '#fff', fontSize: 12, fontWeight: '600', textDecorationLine: 'underline' },
 });
