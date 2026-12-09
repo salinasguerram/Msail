@@ -823,8 +823,9 @@ export function globeHtml({
     drawPins();
     globe.ringsData([{ lat: msg.lat, lng: msg.lng }]);
     // Pin: se acerca mucho y abre su resumen. País: la cámara va al centro del país, con todo el país a la vista.
-    var altitude = msg.pointId ? 0.4 : selectedCountry ? Math.max(0.35, Math.min(1.4, spanOf(selectedCountry) / 40)) : 0.9;
-    var target = !msg.pointId && selectedCenter ? { lat: selectedCenter[0], lng: selectedCenter[1] } : { lat: msg.lat, lng: msg.lng };
+    // Con zoom (un lugar buscado o mi ubicación): se acerca a ese punto exacto.
+    var altitude = msg.zoom ? msg.zoom : msg.pointId ? 0.4 : selectedCountry ? Math.max(0.35, Math.min(1.4, spanOf(selectedCountry) / 40)) : 0.9;
+    var target = !msg.pointId && !msg.zoom && selectedCenter ? { lat: selectedCenter[0], lng: selectedCenter[1] } : { lat: msg.lat, lng: msg.lng };
     globe.pointOfView({ lat: target.lat, lng: target.lng, altitude: altitude }, 1000);
     var place = selectedCountry ? countryName(selectedCountry) : seaAt(msg.lat, msg.lng);
     send({ type: 'country', name: place, iso: selectedCountry ? isoOf(selectedCountry) : null });

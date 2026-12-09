@@ -1128,6 +1128,17 @@ const en: Translations = {
     zoneSummary_one: '{{count}} result within {{km}} km',
     zoneSummary_other: '{{count}} results within {{km}} km',
     zoneEmpty: 'Nothing within {{km}} km yet.',
+    search: {
+      placeholder: 'Search a place or name',
+      label: 'Search the map for a country, city, regatta, marina or professional',
+      clear: 'Clear search',
+      myLocation: 'My location',
+      country: 'Country',
+      findPlace: 'Search «{{q}}» on the map',
+      searching: 'Searching…',
+      noPlaces: "We couldn't find that place.",
+      failed: "The search didn't work. Try again.",
+    },
     closest: 'Closest: {{name}}, {{distance}} away. Go there',
   },
   select: {

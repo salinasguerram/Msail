@@ -1127,6 +1127,17 @@ const es = {
     zoneSummary_other: '{{count}} resultados a menos de {{km}} km',
     zoneEmpty: 'No hay nada cargado a menos de {{km}} km.',
     closest: 'Lo más cercano: {{name}}, a {{distance}}. Ir ahí',
+    search: {
+      placeholder: 'Buscá un lugar o nombre',
+      label: 'Buscar en el mapa un país, ciudad, regata, marina o profesional',
+      clear: 'Borrar la búsqueda',
+      myLocation: 'Mi ubicación',
+      country: 'País',
+      findPlace: 'Buscar «{{q}}» en el mapa',
+      searching: 'Buscando…',
+      noPlaces: 'No encontramos ese lugar.',
+      failed: 'No se pudo buscar. Probá de nuevo.',
+    },
   },
   select: {
     choose: 'Elegir',

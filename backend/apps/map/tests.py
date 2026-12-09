@@ -57,3 +57,75 @@ class MapPointsTests(APITestCase):
     def test_specialties_in_english(self):
         data = self.client.get("/api/map/points/", HTTP_ACCEPT_LANGUAGE="en").data
         self.assertEqual(data["points"][-1]["subtitle"], "Sailmaking · Rigging")
+
+
+class PlacesTests(APITestCase):
+    """Buscar lugares para centrar el planeta: se simula Nominatim (los tests no salen a internet)."""
+
+    PAPUDO = [
+        {
+            "name": "Papudo",
+            "display_name": "Papudo, Provincia de Petorca, Región de Valparaíso, Chile",
+            "addresstype": "town",
+            "address": {"country_code": "cl"},
+            "lat": "-32.5071234",
+            "lon": "-71.4466789",
+        }
+    ]
+
+    def setUp(self):
+        from unittest import mock
+
+        from django.core.cache import cache
+
+        cache.clear()
+        self.calls = []
+
+        def fake_get(url, params=None, headers=None, timeout=None):
+            self.calls.append(params)
+            response = mock.Mock()
+            response.raise_for_status = mock.Mock()
+            response.json = mock.Mock(return_value=self.PAPUDO)
+            return response
+
+        self.fake_get = fake_get
+        patcher = mock.patch("apps.map.places.requests.get", side_effect=fake_get)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_returns_name_place_and_coordinates(self):
+        data = self.client.get("/api/map/places/", {"q": "Papudo"}).data
+        self.assertEqual(
+            data,
+            [
+                {
+                    "name": "Papudo",
+                    "subtitle": "Provincia de Petorca, Región de Valparaíso, Chile",
+                    "kind": "town",
+                    "country": "CL",
+                    "lat": -32.50712,
+                    "lng": -71.44668,
+                }
+            ],
+        )
+
+    def test_same_search_goes_out_once(self):
+        # Con y sin tilde o mayúsculas es la misma búsqueda: Nominatim se consulta una sola vez.
+        self.client.get("/api/map/places/", {"q": "Papudo"})
+        self.client.get("/api/map/places/", {"q": "  papudó "})
+        self.assertEqual(len(self.calls), 1)
+
+    def test_too_short_does_not_search(self):
+        self.assertEqual(self.client.get("/api/map/places/", {"q": "a"}).data, [])
+        self.assertEqual(self.calls, [])
+
+    def test_geocoder_down_returns_empty_and_is_not_cached(self):
+        import requests
+
+        from apps.map import places
+
+        places.requests.get.side_effect = requests.ConnectionError("caído")
+        self.assertEqual(self.client.get("/api/map/places/", {"q": "Chile"}).data, [])
+        # La falla no queda guardada: al volver Nominatim, la misma búsqueda sale de nuevo y encuentra.
+        places.requests.get.side_effect = self.fake_get
+        self.assertEqual(len(self.client.get("/api/map/places/", {"q": "Chile"}).data), 1)

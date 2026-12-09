@@ -12,11 +12,14 @@ from django.utils import timezone
 from django.utils.translation import get_language
 from rest_framework import permissions
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.events.models import Event
 from apps.marinas.models import Marina
 from apps.professionals.models import Professional
+
+from .places import search_places
 
 
 def _coords(obj):
@@ -124,3 +127,19 @@ class MapPointsView(APIView):
             data = {"points": points, "counts": counts}
             cache.set(key, data, POINTS_CACHE_SECONDS)
         return Response(data)
+
+
+class PlacesView(APIView):
+    """GET /api/map/places/?q=Papudo → [{"name", "subtitle", "kind", "country", "lat", "lng"}] para centrar el planeta.
+
+    La app lo pide al confirmar la búsqueda (no letra por letra). Con límite por persona: Nominatim es un servicio
+    gratuito con reglas de uso, y el caché evita repetir las mismas consultas.
+    """
+
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "places"
+
+    def get(self, request):
+        language = (get_language() or "es")[:2]
+        return Response(search_places(request.query_params.get("q", ""), language))

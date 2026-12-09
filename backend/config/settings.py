@@ -206,6 +206,8 @@ REST_FRAMEWORK = {
         "lookup": "20/min",
         "uploads": "30/hour",
         "weather": "120/min",
+        # Buscar lugares en el mapa (Nominatim): al confirmar la búsqueda, no mientras se escribe.
+        "places": "30/min",
         "checkout": "20/hour",
         "report": "20/hour",
     },

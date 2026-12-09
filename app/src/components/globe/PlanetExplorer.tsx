@@ -27,7 +27,8 @@ const ICONS: Record<MapKind, ComponentProps<typeof Ionicons>['name']> = {
   professional: 'construct-outline',
 };
 
-type Zone = { lat: number; lng: number; pointId: string | null; iso?: string | null };
+/** zoom: acercarse a ese punto exacto (lugar buscado o mi ubicación); sin zoom, un país se ve entero. */
+type Zone = { lat: number; lng: number; pointId: string | null; iso?: string | null; zoom?: number };
 type Nearby = GlobePoint & { km: number };
 
 const shortDate = (value: string, language: string) =>
@@ -134,6 +135,9 @@ export function usePlanet({ initialWind = false }: { initialWind?: boolean } = {
   );
 
   const goTo = (point: GlobePoint) => setZone({ lat: point.lat, lng: point.lng, pointId: point.id, iso: point.country });
+  /** Centra el planeta en un lugar (país, ciudad o mi ubicación) y muestra lo que hay cerca. */
+  const goToPlace = (place: { lat: number; lng: number; iso?: string | null; zoom?: number }) =>
+    setZone({ lat: place.lat, lng: place.lng, pointId: null, iso: place.iso ?? null, zoom: place.zoom });
   const clearZone = useCallback(() => {
     setZone(null);
     setCountry(null);
@@ -158,6 +162,7 @@ export function usePlanet({ initialWind = false }: { initialWind?: boolean } = {
     toggleLayer,
     zone,
     goTo,
+    goToPlace,
     clearZone,
     country,
     // Si el planeta no encuentra el país (islas chicas), se usa el del pin tocado.

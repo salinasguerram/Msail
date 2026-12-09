@@ -7,3 +7,11 @@ export const initialsOf = (name: string) =>
     .map((word) => word[0])
     .join('')
     .toUpperCase();
+
+/** Minúsculas y sin tildes, para buscar sin depender de acentos: "Río de Janeiro" → "rio de janeiro". */
+export const plain = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim();

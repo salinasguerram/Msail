@@ -33,3 +33,9 @@ export type MapPoint = {
 
 export const getMapPoints = () =>
   api<{ points: MapPoint[]; counts: Record<MapKind, number> }>('/map/points/', { auth: false });
+
+/** Un lugar encontrado por nombre (país, ciudad, pueblo, bahía…) para centrar el planeta. */
+export type Place = { name: string; subtitle: string; kind: string; country: string | null; lat: number; lng: number };
+
+/** Busca lugares por nombre (OpenStreetMap, a través del backend). Se pide al confirmar, no letra por letra. */
+export const searchPlaces = (q: string) => api<Place[]>(`/map/places/?q=${encodeURIComponent(q)}`, { auth: false });

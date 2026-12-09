@@ -24,7 +24,7 @@ export type GlobeProps = {
   /** Capas visibles. */
   layers: Record<MapKind, boolean>;
   /** Zona elegida: se marca con un anillo, se resalta el país y la cámara va hacia ahí. */
-  selected: { lat: number; lng: number; pointId: string | null; iso?: string | null } | null;
+  selected: { lat: number; lng: number; pointId: string | null; iso?: string | null; zoom?: number } | null;
   /** Capa de viento (null: apagada). */
   wind: WindCell[] | null;
   /** Ubicación aproximada de la persona: el planeta arranca centrado ahí. */
@@ -53,7 +53,8 @@ export type GlobeProps = {
 /** Mensajes de la app al planeta. */
 export type ToGlobe =
   | { type: 'points'; points: GlobePoint[]; layers: Record<MapKind, boolean> }
-  | { type: 'select'; lat: number; lng: number; pointId: string | null; iso?: string | null }
+  /** zoom: acercarse a ese punto exacto (un pueblo, mi ubicación) en vez de mostrar el país entero. */
+  | { type: 'select'; lat: number; lng: number; pointId: string | null; iso?: string | null; zoom?: number }
   | { type: 'clear' }
   | { type: 'wind'; cells: WindCell[] | null }
   | { type: 'home'; lat: number; lng: number }
