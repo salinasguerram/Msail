@@ -1,6 +1,7 @@
 /**
  * Inicio, debajo del buscador: el enlace «Ver noticias» y las dos tarjetas destacadas (Crucero, Regatas…), que se
- * cargan en el panel (Noticias → Destacados del inicio). Mientras no haya ninguna cargada, solo se ve el enlace.
+ * cargan en el panel (Noticias → Destacados del inicio). Si faltan, se completan con la noticia de portada y la próxima
+ * regata destacada.
  *
  * Cada tarjeta: etiqueta, título, bajada y foto (o la miniatura del video). Con video muestra el botón de reproducir
  * y lo abre; con regata, «Ver regata» abre su ficha; si no, abre el link que se cargó.
@@ -49,15 +50,17 @@ export function FeaturedCards() {
 
 function FeaturedCard({ card }: { card: HomeFeature }) {
   const { t } = useTranslation();
+  const label = card.label || (card.kind === 'news' ? t('explore.cardNews') : card.kind === 'regatta' ? t('explore.cardRegattas') : '');
   const open = () => {
     if (card.video_url) Linking.openURL(card.video_url);
     else if (card.event) router.push({ pathname: '/events/[slug]', params: { slug: card.event.slug } });
+    else if (card.article) router.push({ pathname: '/news/[slug]', params: { slug: card.article.slug } });
     else if (card.link_url) Linking.openURL(card.link_url);
   };
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`${card.label}: ${card.title}`}
+      accessibilityLabel={`${label}: ${card.title}`}
       onPress={open}
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.9 }]}
     >
@@ -65,7 +68,7 @@ function FeaturedCard({ card }: { card: HomeFeature }) {
       <View style={styles.shade} />
       <View style={styles.body}>
         <Text style={styles.label} numberOfLines={1}>
-          {card.label}
+          {label}
         </Text>
         <Text style={styles.title} numberOfLines={2}>
           {card.title}
@@ -82,6 +85,11 @@ function FeaturedCard({ card }: { card: HomeFeature }) {
         ) : card.event ? (
           <View style={styles.action}>
             <Text style={styles.actionText}>{t('explore.seeRegatta')}</Text>
+            <Ionicons name="arrow-forward" size={14} color="#fff" />
+          </View>
+        ) : card.article ? (
+          <View style={styles.action}>
+            <Text style={styles.actionText}>{t('explore.readNews')}</Text>
             <Ionicons name="arrow-forward" size={14} color="#fff" />
           </View>
         ) : null}

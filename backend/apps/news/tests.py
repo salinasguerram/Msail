@@ -300,3 +300,44 @@ class HomeCardTests(APITestCase):
 
         with self.assertRaises(ValidationError):
             HomeCard(label="Crucero", title="Sin nada").clean()
+
+
+class HomeCardFallbackTests(APITestCase):
+    """Sin tarjetas en el panel, el inicio muestra solas la noticia de portada y la próxima regata destacada."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from apps.events.models import Event, EventType
+        from apps.geo.models import Country
+
+        call_command("seed_base", stdout=StringIO())
+        es = Country.objects.get(iso_code="ES")
+        today = timezone.localdate()
+        Event.objects.create(name="Pasada", slug="pasada", start_date=today - timedelta(days=30), event_type=EventType.INSHORE, country=es, is_published=True)
+        Event.objects.create(name="Copa común", slug="comun", start_date=today + timedelta(days=10), event_type=EventType.INSHORE, country=es, is_published=True)
+        Event.objects.create(
+            name="Copa destacada", slug="destacada", start_date=today + timedelta(days=90), event_type=EventType.INSHORE, country=es, city="Palma", is_published=True, featured=True
+        )
+        article("portada", title="Gran noticia")
+
+    def test_news_and_next_featured_regatta(self):
+        data = self.client.get("/api/news/home-cards/").data
+        self.assertEqual([c["kind"] for c in data], ["news", "regatta"])
+        self.assertEqual(data[0]["article"], {"slug": "portada"})
+        self.assertEqual(data[0]["title"], "Gran noticia")
+        self.assertEqual(data[1]["event"]["slug"], "destacada")
+        self.assertEqual(data[1]["subtitle"], "Palma, España")
+
+    def test_panel_card_goes_first_and_news_completes(self):
+        from apps.news.models import HomeCard
+
+        HomeCard.objects.create(label="Crucero", title="Travesía", video_url="https://youtu.be/abcdefghijk")
+        data = self.client.get("/api/news/home-cards/").data
+        self.assertEqual([c["kind"] for c in data], ["panel", "news"])
+
+    def test_nothing_to_show(self):
+        Article.objects.all().delete()
+        from apps.events.models import Event
+
+        Event.objects.all().delete()
+        self.assertEqual(self.client.get("/api/news/home-cards/").data, [])

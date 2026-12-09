@@ -66,9 +66,13 @@ export const getNewsFilterOptions = () => api<NewsFilterOptions>('/news/filters/
 
 export const getArticle = (slug: string) => api<ArticleDetail>(`/news/${encodeURIComponent(slug)}/`, { auth: false });
 
-/** Tarjeta destacada del inicio (se carga en el panel): con video, regata o link. */
+/**
+ * Tarjeta destacada del inicio: las que se cargan en el panel (con video, regata o link) y, si faltan,
+ * las automáticas: la noticia de portada y la próxima regata destacada (sin etiqueta; la app pone la suya).
+ */
 export type HomeFeature = {
-  id: number;
+  id: number | string;
+  kind: 'panel' | 'news' | 'regatta';
   label: string;
   title: string;
   subtitle: string;
@@ -76,6 +80,7 @@ export type HomeFeature = {
   image: string | null;
   video_url: string;
   event: { slug: string; name: string } | null;
+  article: { slug: string } | null;
   link_url: string;
 };
 

@@ -70,12 +70,20 @@ class ArticleDetailSerializer(ArticleCardSerializer):
 class HomeCardSerializer(serializers.ModelSerializer):
     """Tarjeta destacada del inicio: foto (o miniatura del video), video, regata o link."""
 
+    kind = serializers.SerializerMethodField()
     image = serializers.SerializerMethodField()
     event = serializers.SerializerMethodField()
+    article = serializers.SerializerMethodField()
 
     class Meta:
         model = HomeCard
-        fields = ["id", "label", "title", "subtitle", "image", "video_url", "event", "link_url"]
+        fields = ["id", "kind", "label", "title", "subtitle", "image", "video_url", "event", "article", "link_url"]
+
+    def get_kind(self, card):
+        return "panel"
+
+    def get_article(self, card):
+        return None
 
     def get_image(self, card):
         return absolute(self.context.get("request"), card.image) if card.image else card.video_thumbnail

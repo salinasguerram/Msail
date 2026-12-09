@@ -44,13 +44,76 @@ def front_page():
 
 
 class HomeCardsView(APIView):
-    """GET /api/news/home-cards/ → las tarjetas destacadas del inicio (hasta 2, por orden), editables en el panel."""
+    """
+    GET /api/news/home-cards/ → las tarjetas destacadas del inicio (hasta 2, por orden), editables en el panel.
+    Si en el panel hay menos de 2, se completan solas: la noticia de portada y la próxima regata destacada
+    (kind "news" / "regatta", sin etiqueta: la app pone «Noticias» o «Regatas» en el idioma de la persona).
+    """
 
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
         cards = HomeCard.objects.filter(is_active=True).select_related("event")[: HomeCard.MAX_VISIBLE]
-        return Response(HomeCardSerializer(cards, many=True, context={"request": request}).data)
+        data = HomeCardSerializer(cards, many=True, context={"request": request}).data
+        for auto in (self.news_card, self.regatta_card):
+            if len(data) >= HomeCard.MAX_VISIBLE:
+                break
+            card = auto(request)
+            if card and not any(c.get("event") and card.get("event") and c["event"]["slug"] == card["event"]["slug"] for c in data):
+                data.append(card)
+        return Response(data)
+
+    @staticmethod
+    def news_card(request):
+        day, _week, _latest = front_page()
+        if not day:
+            return None
+        article = ArticleCardSerializer(day, context={"request": request}).data
+        return {
+            "id": f"news-{day.pk}",
+            "kind": "news",
+            "label": "",
+            "title": article["title"],
+            "subtitle": article["country_name"] or "",
+            "image": article["cover_thumb"] or article["cover"],
+            "video_url": "",
+            "event": None,
+            "article": {"slug": day.slug},
+            "link_url": "",
+        }
+
+    @staticmethod
+    def regatta_card(request):
+        from apps.events.models import Event
+        from apps.events.serializers import EventListSerializer
+        from apps.events.views import LEVEL_PRIORITY
+
+        today = timezone.localdate()
+        level = Case(*[When(ranking_level=lvl, then=Value(i)) for i, lvl in enumerate(LEVEL_PRIORITY)], default=Value(9), output_field=IntegerField())
+        event = (
+            Event.objects.filter(is_published=True, is_demo=False, start_date__gte=today)
+            .select_related("country", "region__country", "organizer_club")
+            .prefetch_related("boat_classes", "media")
+            .annotate(level_order=level)
+            .order_by("-featured", "level_order", "start_date", "name")
+            .first()
+        )
+        if not event:
+            return None
+        item = EventListSerializer(event, context={"request": request}).data
+        place = ", ".join(p for p in (item.get("city"), item.get("country_name")) if p)
+        return {
+            "id": f"regatta-{event.pk}",
+            "kind": "regatta",
+            "label": "",
+            "title": event.name,
+            "subtitle": place,
+            "image": item.get("cover"),
+            "video_url": "",
+            "event": {"slug": event.slug, "name": event.name},
+            "article": None,
+            "link_url": "",
+        }
 
 
 class FrontPageView(APIView):
