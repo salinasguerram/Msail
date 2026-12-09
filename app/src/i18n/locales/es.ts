@@ -1139,6 +1139,44 @@ const es = {
       failed: 'No se pudo buscar. Probá de nuevo.',
     },
   },
+  hubs: {
+    soon: 'PRÓXIMAMENTE',
+    free: 'Gratis para todos',
+    notFound: 'Esta sección no existe.',
+    premiumTitle: 'Incluido en MSAIL Premium',
+    premiumText: 'Suscribite para usar {{section}} apenas esté disponible, junto con todo el contenido exclusivo de MSAIL.',
+    premiumHave: 'Lo vas a poder usar apenas esté disponible.',
+    subscribe: 'Ver Premium y suscribirme',
+    navigation: {
+      title: 'Navegación',
+      intro: 'Herramientas para cuando estás en el agua: tus instrumentos, el tráfico de barcos a tu alrededor y el seguimiento de tu navegación.',
+      items: {
+        instruments: { title: 'Instrumentos', text: 'Viento, rumbo y velocidad de tu barco en el celular.' },
+        traffic: { title: 'Tráfico marítimo', text: 'Los barcos que navegan cerca tuyo, con sus datos AIS.' },
+        tracking: { title: 'Seguimiento', text: 'Tu recorrido y el de las regatas en vivo, en el mapa.' },
+      },
+    },
+    sailorChat: {
+      title: 'Sailor Chat',
+      intro: 'La comunidad de MSAIL: navegantes que cuentan cómo navegan, en vivo y a demanda.',
+      items: {
+        live: { title: 'En vivo', text: 'Transmisiones con navegantes y entrenadores.' },
+        podcasts: { title: 'Podcasts', text: 'Conversaciones sobre regatas, travesías y barcos.' },
+        videos: { title: 'Videos', text: 'Navegaciones, maniobras y análisis.' },
+        tips: { title: 'Consejos de navegación', text: 'Lo que aprenden los que más navegan, en pocas palabras.' },
+      },
+    },
+    offers: {
+      title: 'Ofertas',
+      intro: 'Oportunidades para navegar y trabajar en la vela.',
+      items: {
+        jobs: { title: 'Trabajo', text: 'Tripulación, skippers y puestos en clubes, marinas y velerías.' },
+        boats: { title: 'Venta de barcos', text: 'Barcos a la venta publicados por sus dueños y brokers.' },
+        outings: { title: 'Salidas a navegar', text: 'Lugares a bordo para salir a navegar o hacer una travesía.' },
+        projects: { title: 'Proyectos náuticos', text: 'Proyectos que buscan gente, sponsors o socios.' },
+      },
+    },
+  },
   select: {
     choose: 'Elegir',
     search: 'Buscar…',

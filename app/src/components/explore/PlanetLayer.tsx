@@ -11,6 +11,7 @@ import { usePageZoomToGlobe } from '@/components/globe/usePageZoomToGlobe';
 import { usePlanetFocuses } from './planetFocus';
 import { useNavBarHeight } from './navBar';
 import { LayerChips, usePlanet, WindButton, WindControls, ZonePanel, type Planet } from '@/components/globe/PlanetExplorer';
+import { HubLinks } from '@/components/explore/HubLinks';
 import { MapSearch } from '@/components/explore/MapSearch';
 import { NotificationBell } from '@/components/NotificationBell';
 import { RegattaOfWeek } from '@/components/RegattaOfWeek';
@@ -232,6 +233,7 @@ function CompactOverlay({
             <NotificationBell />
           </View>
         </View>
+        <HubLinks />
         <MapSearch planet={planet} />
         <RegattaOfWeek news={feed} />
         <WeatherCard fallback={planet.home} />
@@ -297,6 +299,7 @@ function WideOverlay({
   return (
     <View style={[StyleSheet.absoluteFill, styles.wideRow]} pointerEvents="box-none">
       <View style={styles.sidebar} onLayout={onSidebar}>
+        <HubLinks />
         <MapSearch planet={planet} />
         <Text style={[styles.wideTitle, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.12) }]}>
           {t('explore.heroTitle')} {t('explore.heroAccent')}

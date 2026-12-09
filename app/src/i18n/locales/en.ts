@@ -1141,6 +1141,44 @@ const en: Translations = {
     },
     closest: 'Closest: {{name}}, {{distance}} away. Go there',
   },
+  hubs: {
+    soon: 'COMING SOON',
+    free: 'Free for everyone',
+    notFound: "This section doesn't exist.",
+    premiumTitle: 'Included in MSAIL Premium',
+    premiumText: 'Subscribe to use {{section}} as soon as it launches, along with all of MSAIL’s exclusive content.',
+    premiumHave: "You'll be able to use it as soon as it launches.",
+    subscribe: 'See Premium and subscribe',
+    navigation: {
+      title: 'Navigation',
+      intro: 'Tools for when you are on the water: your instruments, the boat traffic around you and tracking of your sailing.',
+      items: {
+        instruments: { title: 'Instruments', text: "Your boat's wind, heading and speed on your phone." },
+        traffic: { title: 'Maritime traffic', text: 'The boats sailing near you, with their AIS data.' },
+        tracking: { title: 'Tracking', text: 'Your track and live regattas, on the map.' },
+      },
+    },
+    sailorChat: {
+      title: 'Sailor Chat',
+      intro: 'The MSAIL community: sailors sharing how they sail, live and on demand.',
+      items: {
+        live: { title: 'Live', text: 'Broadcasts with sailors and coaches.' },
+        podcasts: { title: 'Podcasts', text: 'Conversations about regattas, passages and boats.' },
+        videos: { title: 'Videos', text: 'Sailing, manoeuvres and analysis.' },
+        tips: { title: 'Sailing tips', text: 'What the most experienced sailors learn, in a few words.' },
+      },
+    },
+    offers: {
+      title: 'Offers',
+      intro: 'Opportunities to sail and to work in sailing.',
+      items: {
+        jobs: { title: 'Jobs', text: 'Crew, skippers and positions at clubs, marinas and sail lofts.' },
+        boats: { title: 'Boats for sale', text: 'Boats for sale posted by their owners and brokers.' },
+        outings: { title: 'Sailing trips', text: 'Spots on board for a day sail or a passage.' },
+        projects: { title: 'Nautical projects', text: 'Projects looking for people, sponsors or partners.' },
+      },
+    },
+  },
   select: {
     choose: 'Choose',
     search: 'Search…',
