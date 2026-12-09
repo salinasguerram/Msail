@@ -23,7 +23,7 @@ COUNTRIES = [
     ("UY", "Uruguay", "Uruguay", Continent.SOUTH_AMERICA, -32.5, -55.8),
     ("PE", "Perú", "Peru", Continent.SOUTH_AMERICA, -9.2, -75.0),
     ("ES", "España", "Spain", Continent.EUROPE, 40.5, -3.7),
-    ("GB", "Reino Unido", "United Kingdom", Continent.EUROPE, 55.4, -3.4),
+    ("GB", "Gran Bretaña", "Great Britain", Continent.EUROPE, 55.4, -3.4),
     ("FR", "Francia", "France", Continent.EUROPE, 46.2, 2.2),
     ("IT", "Italia", "Italy", Continent.EUROPE, 41.9, 12.6),
     ("MT", "Malta", "Malta", Continent.EUROPE, 35.9, 14.4),

@@ -8,8 +8,8 @@ from rest_framework.views import APIView
 
 from apps.core.text import normalize
 
-from .models import Article, Highlight
-from .serializers import ArticleCardSerializer, ArticleDetailSerializer
+from .models import Article, Highlight, HomeCard
+from .serializers import ArticleCardSerializer, ArticleDetailSerializer, HomeCardSerializer
 
 DAY_WINDOW = timedelta(hours=36)
 WEEK_WINDOW = timedelta(days=7)
@@ -41,6 +41,16 @@ def front_page():
     shown += [a.pk for a in week]
     latest = list(articles.exclude(pk__in=shown)[:LATEST_SIZE])
     return day, week, latest
+
+
+class HomeCardsView(APIView):
+    """GET /api/news/home-cards/ → las tarjetas destacadas del inicio (hasta 2, por orden), editables en el panel."""
+
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        cards = HomeCard.objects.filter(is_active=True).select_related("event")[: HomeCard.MAX_VISIBLE]
+        return Response(HomeCardSerializer(cards, many=True, context={"request": request}).data)
 
 
 class FrontPageView(APIView):

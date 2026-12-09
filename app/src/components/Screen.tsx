@@ -20,8 +20,23 @@ type Props = {
 const ScreenBottomContext = createContext<() => Promise<number | null>>(async () => null);
 export const useScreenBottom = () => useContext(ScreenBottomContext);
 
+/** Lleva el scroll de la pantalla hasta un elemento (ej. el índice A–Z de las clases en Eventos). */
+export type ViewHandle = ComponentRef<typeof View>;
+const ScreenScrollContext = createContext<(target: ViewHandle | null) => void>(() => {});
+export const useScrollToView = () => useContext(ScreenScrollContext);
+
 export function Screen({ children, scroll = true, edges = ['left', 'right'], contentStyle }: Props) {
   const frame = useRef<ComponentRef<typeof View>>(null);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const offset = useRef(0);
+  const scrollToView = useCallback((target: ViewHandle | null) => {
+    if (!target || !frame.current) return;
+    target.measureInWindow((_x, targetY) => {
+      frame.current?.measureInWindow((_fx, frameY) => {
+        scroller.current?.scrollTo({ y: Math.max(0, offset.current + targetY - frameY - spacing.sm), animated: true });
+      });
+    });
+  }, []);
   const getBottom = useCallback(
     () =>
       new Promise<number | null>((resolve) => {
@@ -32,7 +47,15 @@ export function Screen({ children, scroll = true, edges = ['left', 'right'], con
   );
 
   const content = scroll ? (
-    <ScrollView contentContainerStyle={[styles.content, contentStyle]} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      ref={scroller}
+      contentContainerStyle={[styles.content, contentStyle]}
+      keyboardShouldPersistTaps="handled"
+      onScroll={(e) => {
+        offset.current = e.nativeEvent.contentOffset.y;
+      }}
+      scrollEventThrottle={64}
+    >
       {children}
     </ScrollView>
   ) : (
@@ -43,7 +66,9 @@ export function Screen({ children, scroll = true, edges = ['left', 'right'], con
     <SafeAreaView style={styles.fill} edges={edges}>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View ref={frame} style={styles.fill} collapsable={false}>
-          <ScreenBottomContext.Provider value={getBottom}>{content}</ScreenBottomContext.Provider>
+          <ScreenBottomContext.Provider value={getBottom}>
+            <ScreenScrollContext.Provider value={scrollToView}>{content}</ScreenScrollContext.Provider>
+          </ScreenBottomContext.Provider>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

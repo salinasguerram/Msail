@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Article
+from .models import Article, HomeCard
 
 
 def absolute(request, file):
@@ -65,3 +65,21 @@ class ArticleDetailSerializer(ArticleCardSerializer):
         if len(related) < 3 and article.country_id:
             related += list(others.filter(country=article.country).exclude(pk__in=[a.pk for a in related])[: 3 - len(related)])
         return ArticleCardSerializer(related, many=True, context=self.context).data
+
+
+class HomeCardSerializer(serializers.ModelSerializer):
+    """Tarjeta destacada del inicio: foto (o miniatura del video), video, regata o link."""
+
+    image = serializers.SerializerMethodField()
+    event = serializers.SerializerMethodField()
+
+    class Meta:
+        model = HomeCard
+        fields = ["id", "label", "title", "subtitle", "image", "video_url", "event", "link_url"]
+
+    def get_image(self, card):
+        return absolute(self.context.get("request"), card.image) if card.image else card.video_thumbnail
+
+    def get_event(self, card):
+        event = card.event
+        return {"slug": event.slug, "name": event.name} if event and event.is_published else None

@@ -14,7 +14,7 @@ type Icon = ComponentProps<typeof Ionicons>['name'];
 /** Clave de un texto de la app (se controla que exista en los idiomas). */
 type TextKey = ParseKeys;
 
-export type HubKey = 'navigation' | 'sailor-chat' | 'offers';
+export type HubKey = 'navigation' | 'sailor-chat' | 'offers' | 'publish-service';
 
 export type Hub = {
   key: HubKey;
@@ -23,6 +23,8 @@ export type Hub = {
   intro: TextKey;
   /** Se usa con MSAIL Premium. */
   premium: boolean;
+  /** Va en los accesos de arriba del inicio (Publicar servicio se abre desde Servicios). */
+  inHome: boolean;
   /** Lo que va a incluir. */
   items: { key: string; icon: Icon; title: TextKey; text: TextKey }[];
 };
@@ -34,6 +36,7 @@ export const HUBS: Hub[] = [
     intro: 'hubs.navigation.intro',
     icon: 'navigate-outline',
     premium: true,
+    inHome: true,
     items: [
       { key: 'instruments', icon: 'speedometer-outline', title: 'hubs.navigation.items.instruments.title', text: 'hubs.navigation.items.instruments.text' },
       { key: 'traffic', icon: 'boat-outline', title: 'hubs.navigation.items.traffic.title', text: 'hubs.navigation.items.traffic.text' },
@@ -46,6 +49,7 @@ export const HUBS: Hub[] = [
     intro: 'hubs.sailorChat.intro',
     icon: 'chatbubbles-outline',
     premium: true,
+    inHome: true,
     items: [
       { key: 'live', icon: 'radio-outline', title: 'hubs.sailorChat.items.live.title', text: 'hubs.sailorChat.items.live.text' },
       { key: 'podcasts', icon: 'mic-outline', title: 'hubs.sailorChat.items.podcasts.title', text: 'hubs.sailorChat.items.podcasts.text' },
@@ -59,6 +63,7 @@ export const HUBS: Hub[] = [
     intro: 'hubs.offers.intro',
     icon: 'pricetags-outline',
     premium: false,
+    inHome: true,
     items: [
       { key: 'jobs', icon: 'briefcase-outline', title: 'hubs.offers.items.jobs.title', text: 'hubs.offers.items.jobs.text' },
       { key: 'boats', icon: 'boat-outline', title: 'hubs.offers.items.boats.title', text: 'hubs.offers.items.boats.text' },
@@ -66,6 +71,21 @@ export const HUBS: Hub[] = [
       { key: 'projects', icon: 'construct-outline', title: 'hubs.offers.items.projects.title', text: 'hubs.offers.items.projects.text' },
     ],
   },
+  {
+    key: 'publish-service',
+    title: 'hubs.publishService.title',
+    intro: 'hubs.publishService.intro',
+    icon: 'add-circle-outline',
+    premium: false,
+    inHome: false,
+    items: [
+      { key: 'profile', icon: 'id-card-outline', title: 'hubs.publishService.items.profile.title', text: 'hubs.publishService.items.profile.text' },
+      { key: 'quotes', icon: 'chatbox-ellipses-outline', title: 'hubs.publishService.items.quotes.title', text: 'hubs.publishService.items.quotes.text' },
+      { key: 'map', icon: 'map-outline', title: 'hubs.publishService.items.map.title', text: 'hubs.publishService.items.map.text' },
+    ],
+  },
 ];
+
+export const HOME_HUBS = HUBS.filter((hub) => hub.inHome);
 
 export const hubByKey = (key: string | undefined) => HUBS.find((hub) => hub.key === key) ?? null;

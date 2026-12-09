@@ -23,7 +23,7 @@ const WHEN: EventWhen[] = ['upcoming', 'live', 'following'];
 
 /** Si hay algún filtro puesto además de «cuándo» (para resaltar el botón y ofrecer «Borrar filtros»). */
 export function hasActiveFilters(filters: EventFilters) {
-  return Boolean(filters.q || filters.type || filters.country || filters.club || filters.boatClass || filters.month);
+  return Boolean(filters.q || filters.type || filters.country || filters.club || filters.boatClass || filters.month || filters.year);
 }
 
 /** 'AAAA-MM' de los próximos 12 meses (o de los últimos 12, para las pasadas). */

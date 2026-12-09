@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 from django.conf import settings
 from django.db.models import Count, Prefetch, Q
 from django.shortcuts import get_object_or_404
+from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from rest_framework import generics, permissions, serializers, status
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -73,12 +74,27 @@ class StoreOptionsView(APIView):
         classes = (
             BoatClass.objects.filter(products__in=products).annotate(total=Count("products", distinct=True)).order_by("-total", "name")
         )
+        # Países de las tiendas con productos (el filtro «Países» de la Tienda).
+        countries = (
+            products.values("seller__country__iso_code", "seller__country__name_es", "seller__country__name_en")
+            .annotate(total=Count("id"))
+            .order_by("seller__country__name_es")
+        )
+        english = (get_language() or "es").startswith("en")
         seller = getattr(request.user, "seller", None) if request.user.is_authenticated else None
         return Response(
             {
                 "currency": settings.STORE_CURRENCY,
                 "categories": [{"key": key, "label": str(label), "total": categories.get(key, 0)} for key, label in Category.choices],
                 "classes": [{"slug": c.slug, "name": c.name, "total": c.total} for c in classes],
+                "countries": [
+                    {
+                        "iso_code": c["seller__country__iso_code"],
+                        "name": c["seller__country__name_en"] if english else c["seller__country__name_es"],
+                        "total": c["total"],
+                    }
+                    for c in countries
+                ],
                 "has_demo": products.filter(seller__is_demo=True).exists(),
                 "payments_enabled": stripe.enabled(),
                 "seller_status": seller.status if seller else None,
@@ -88,7 +104,8 @@ class StoreOptionsView(APIView):
 
 
 class ProductListView(generics.ListAPIView):
-    """?q= busca; ?category=; ?class=<slug> (los de esa clase y los que sirven para cualquiera); ?seller=<id>."""
+    """?q= busca; ?category=; ?class=<slug> (los de esa clase y los que sirven para cualquiera); ?seller=<id>;
+    ?country=CL (el país de la tienda)."""
 
     serializer_class = ProductListSerializer
     permission_classes = [permissions.AllowAny]
@@ -105,6 +122,8 @@ class ProductListView(generics.ListAPIView):
             products = products.filter(Q(boat_classes__slug=boat_class) | Q(boat_classes__isnull=True))
         if seller := params.get("seller"):
             products = products.filter(seller_id=seller) if is_id(seller) else products.none()
+        if country := params.get("country", "").strip().upper():
+            products = products.filter(seller__country__iso_code=country)
         return products.distinct().order_by("-created_at", "-id")
 
 

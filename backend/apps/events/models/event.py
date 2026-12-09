@@ -136,6 +136,20 @@ class Event(Located):
         help_text=_("Marcalo si solo están cargados los ganadores o el podio, no la clasificación completa."),
     )
     is_published = models.BooleanField(_("publicada"), default=True)
+    # Destacadas de Eventos: hasta 8 por año en cada vista. Las marcadas van primero; después se completa con las
+    # más importantes (mundiales, continentales, nacionales).
+    featured = models.BooleanField(
+        _("destacada en Eventos"), default=False, help_text=_("Aparece entre las destacadas del año al abrir Eventos.")
+    )
+    featured_in_class = models.BooleanField(
+        _("destacada en sus clases"), default=False, help_text=_("Aparece entre las destacadas al elegir una de sus clases.")
+    )
+    featured_in_country = models.BooleanField(
+        _("destacada en su país"), default=False, help_text=_("Aparece entre las destacadas al elegir su país.")
+    )
+    featured_in_club = models.BooleanField(
+        _("destacada en su club"), default=False, help_text=_("Aparece entre las destacadas al elegir el club organizador.")
+    )
     ranking_level = models.CharField(
         _("nivel para el ranking"), max_length=12, choices=RankingLevel.choices, default=RankingLevel.NATIONAL
     )

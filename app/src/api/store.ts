@@ -15,6 +15,8 @@ export type StoreOptions = {
   categories: { key: StoreCategory; label: string; total: number }[];
   /** Clases con productos, las de más productos primero. */
   classes: { slug: string; name: string; total: number }[];
+  /** Países de las tiendas con productos. */
+  countries: { iso_code: string; name: string; total: number }[];
   has_demo: boolean;
   payments_enabled: boolean;
   /** Estado de mi tienda (null: no vendo). */
@@ -59,7 +61,14 @@ export type ProductDetail = ProductSummary & {
   can_buy: boolean;
 };
 
-export type ProductFilters = { q?: string | null; category?: StoreCategory | null; boatClass?: string | null; seller?: number | null };
+export type ProductFilters = {
+  q?: string | null;
+  category?: StoreCategory | null;
+  boatClass?: string | null;
+  seller?: number | null;
+  /** País de la tienda (ISO). */
+  country?: string | null;
+};
 
 export const getStoreOptions = () => api<StoreOptions>('/store/options/');
 
@@ -69,6 +78,7 @@ export function getProducts(filters: ProductFilters, page = 1) {
   if (filters.category) query.set('category', filters.category);
   if (filters.boatClass) query.set('class', filters.boatClass);
   if (filters.seller) query.set('seller', String(filters.seller));
+  if (filters.country) query.set('country', filters.country);
   return api<Page<ProductSummary>>(`/store/products/?${query}`);
 }
 

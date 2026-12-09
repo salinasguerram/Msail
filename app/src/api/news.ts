@@ -65,3 +65,19 @@ export function getArticles(page = 1, filters: NewsFilters = {}) {
 export const getNewsFilterOptions = () => api<NewsFilterOptions>('/news/filters/', { auth: false });
 
 export const getArticle = (slug: string) => api<ArticleDetail>(`/news/${encodeURIComponent(slug)}/`, { auth: false });
+
+/** Tarjeta destacada del inicio (se carga en el panel): con video, regata o link. */
+export type HomeFeature = {
+  id: number;
+  label: string;
+  title: string;
+  subtitle: string;
+  /** Foto o, si es un video de YouTube sin foto, su miniatura. */
+  image: string | null;
+  video_url: string;
+  event: { slug: string; name: string } | null;
+  link_url: string;
+};
+
+/** Las dos tarjetas destacadas del inicio (Crucero, Regatas…). */
+export const getHomeFeatures = () => api<HomeFeature[]>('/news/home-cards/', { auth: false });

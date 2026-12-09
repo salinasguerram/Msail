@@ -8,7 +8,7 @@ EventDetailSerializer.
 
 from datetime import date
 
-from django.db.models import Prefetch, Q
+from django.db.models import Case, IntegerField, Prefetch, Q, Value, When
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -22,7 +22,7 @@ from apps.core.params import is_id
 from apps.core.text import normalize
 from apps.premium.permissions import PremiumOnly
 
-from .models import Event, EventFollow, EventMedia, EventResult, EventType
+from .models import Event, EventFollow, EventMedia, EventResult, EventType, RankingLevel
 from .serializers import EventDetailSerializer, EventListSerializer, EventMediaSerializer
 
 WHEN_CHOICES = ("upcoming", "live", "past")
@@ -104,6 +104,53 @@ class EventListView(generics.ListAPIView):
 
         ordering = ("-start_date", "name") if when == "past" else ("start_date", "name")
         return queryset.distinct().order_by(*ordering)
+
+
+FEATURED_SIZE = 8
+# Cuando faltan marcadas a mano, se completa con las más importantes del año.
+LEVEL_PRIORITY = [RankingLevel.WORLD, RankingLevel.CONTINENTAL, RankingLevel.NATIONAL, RankingLevel.REGIONAL, RankingLevel.CLUB]
+
+
+class FeaturedEventsView(APIView):
+    """
+    Las regatas destacadas de un año (hasta 8), para la portada de Eventos. Público.
+      ?year=2027   (por defecto, el año actual)
+      ?class=<slug> | ?country=ES | ?club=<id>   la vista elegida: por clase, por país o por club
+    Primero van las marcadas como destacadas en esa vista (en el panel); el resto se completa con los mundiales,
+    continentales y nacionales del año, por fecha. También devuelve los años que tienen regatas en esa vista.
+    """
+
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        params = request.query_params
+        year = params.get("year", "").strip()
+        if year and not (year.isdigit() and len(year) == 4):
+            raise serializers.ValidationError({"year": ["Tiene que ser un año: 2027."]})
+        year = int(year) if year else timezone.localdate().year
+
+        queryset = Event.objects.filter(is_published=True, is_demo=False)
+        flag = "featured"
+        if boat_class := params.get("class", "").strip():
+            queryset, flag = queryset.filter(boat_classes__slug=boat_class), "featured_in_class"
+        if country := params.get("country", "").strip().upper():
+            queryset, flag = queryset.filter(country__iso_code=country), "featured_in_country"
+        if club := params.get("club", "").strip():
+            queryset = queryset.filter(organizer_club_id=club) if is_id(club) else queryset.none()
+            flag = "featured_in_club"
+        queryset = queryset.distinct()
+
+        years = sorted({d.year for d in queryset.values_list("start_date", flat=True)})
+        level = Case(*[When(ranking_level=lvl, then=Value(i)) for i, lvl in enumerate(LEVEL_PRIORITY)], default=Value(9), output_field=IntegerField())
+        events = (
+            queryset.filter(start_date__year=year)
+            .select_related("country", "region__country", "organizer_club")
+            .prefetch_related("boat_classes", "media")
+            .annotate(level_order=level)
+            .order_by(f"-{flag}", "level_order", "start_date", "name")[:FEATURED_SIZE]
+        )
+        context = {"request": request}
+        return Response({"year": year, "years": years, "results": EventListSerializer(events, many=True, context=context).data})
 
 
 class EventDetailView(generics.RetrieveAPIView):

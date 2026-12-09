@@ -542,10 +542,14 @@ export function globeHtml({
     offsetAnim = requestAnimationFrame(step);
   }
 
+  // Vista de un lugar (Clima, Servicios): si cambia el tamaño o el hueco, se queda en ese lugar y a esa altura.
+  var placeView = null;
   function fit(ms) {
     globe.width(window.innerWidth).height(window.innerHeight);
     applyOffset();
-    if (!interacted) {
+    if (placeView) {
+      globe.pointOfView(placeView, ms || 0);
+    } else if (!interacted) {
       var pov = globe.pointOfView();
       globe.pointOfView({ lat: pov.lat, lng: pov.lng, altitude: fillAltitude() }, ms || 0);
     }
@@ -862,7 +866,10 @@ export function globeHtml({
     } else if (msg.type === 'home') {
       // Centrar en la ubicación aproximada de la persona, si todavía no movió el planeta.
       // La primera vez sin animación (el planeta aparece ya centrado); si después cambia (ej. llega el país de la cuenta), con animación.
-      if (!interacted) globe.pointOfView({ lat: msg.lat, lng: msg.lng, altitude: fillAltitude() }, homeSet ? 1200 : 0);
+      // Si se abrió directo en otra sección (de fondo o en un lugar), no se mueve: se guarda para cuando vuelva a Explorar.
+      if (savedView) {
+        if (!savedView.interacted) savedView.pov = { lat: msg.lat, lng: msg.lng, altitude: fillAltitude() };
+      } else if (!interacted) globe.pointOfView({ lat: msg.lat, lng: msg.lng, altitude: fillAltitude() }, homeSet ? 1200 : 0);
       homeSet = true;
     } else if (msg.type === 'view') {
       // Explorar: vuelve exactamente a la vista que se dejó (lugar y altura), aunque después se haya movido.
@@ -870,6 +877,7 @@ export function globeHtml({
       // En un lugar (Clima marino): se guarda esa vista, se acerca al lugar y se queda quieto.
       if (msg.mode === 'explore') {
         controls.autoRotate = false;
+        placeView = null;
         if (savedView) {
           var back = savedView;
           savedView = null;
@@ -880,8 +888,17 @@ export function globeHtml({
         if (!savedView) savedView = { pov: globe.pointOfView(), interacted: interacted };
         if (msg.mode === 'place' && msg.lat != null) {
           controls.autoRotate = false;
-          globe.pointOfView({ lat: msg.lat, lng: msg.lng, altitude: msg.altitude || 0.3 }, TRANSITION_MS);
+          placeView = { lat: msg.lat, lng: msg.lng, altitude: msg.altitude || 0.3 };
+          globe.pointOfView(placeView, TRANSITION_MS);
+          // Recién cargado el planeta, a veces esa primera animación no corre: si no llegó, se va de nuevo.
+          var wanted = placeView;
+          setTimeout(function () {
+            if (placeView !== wanted) return;
+            var now = globe.pointOfView();
+            if (Math.abs(now.altitude - wanted.altitude) > 0.01) globe.pointOfView(wanted, 600);
+          }, TRANSITION_MS + 200);
         } else {
+          placeView = null;
           controls.autoRotate = true;
           controls.autoRotateSpeed = 0.35;
           var p = globe.pointOfView();

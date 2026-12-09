@@ -1,232 +1,351 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
-import { useEffect, useMemo, useState, type ComponentProps } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { searchPlaces, type Place } from '@/api/map';
 import { getMarinas, type MarinaSummary } from '@/api/marinas';
-import { getProfessionals, type ProfessionalSummary } from '@/api/professionals';
-import { getArea, getWeatherPlaces, type AreaForecast, type AreaPoint } from '@/api/weather';
+import { getProfessionalFilterOptions, getProfessionals, type ProfessionalFilterOptions, type ProfessionalSummary } from '@/api/professionals';
+import { getWeatherPlaces } from '@/api/weather';
 import { useAuth } from '@/auth/AuthContext';
+import { Button } from '@/components/Button';
 import { setPlanetFocus } from '@/components/explore/planetFocus';
-import type { FieldKind } from '@/components/globe/globeHtml';
 import { Screen } from '@/components/Screen';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { SelectField } from '@/components/SelectField';
+import { colors, fonts, radius, spacing, typography } from '@/theme';
 import { distanceKm } from '@/utils/geo';
-import { herePlace, locateMe, type Coords } from '@/utils/myLocation';
+import { locateMe, type Coords } from '@/utils/myLocation';
 
-type IconName = ComponentProps<typeof Ionicons>['name'];
+// Alto del mapa (fracción de la pantalla); «Ver mapa» lo agranda.
+const MAP_SMALL = 0.28;
+const MAP_BIG = 0.6;
+// Bien de cerca (vista satelital): se ven las marinas y los profesionales de la zona.
+const MAP_ALTITUDE = 0.22;
+const NEARBY_SIZE = 6;
 
-const CATEGORIES: { key: 'repair' | 'berths' | 'crew' | 'training'; icon: IconName; href: Href }[] = [
-  { key: 'repair', icon: 'construct-outline', href: { pathname: '/professionals', params: { specialty: 'rigging' } } },
-  { key: 'berths', icon: 'boat-outline', href: '/marinas' },
-  { key: 'crew', icon: 'people-outline', href: '/crew' },
-  { key: 'training', icon: 'school-outline', href: { pathname: '/msailing', params: { section: 'school' } } },
+const MORE_LINKS: { key: 'berths' | 'crew' | 'training'; href: Href }[] = [
+  { key: 'berths', href: '/marinas' },
+  { key: 'crew', href: '/crew' },
+  { key: 'training', href: { pathname: '/msailing', params: { section: 'school' } } },
 ];
 
-const LAYERS: FieldKind[] = ['wind', 'currents', 'waves'];
-
-// Alto del mapa (fracción de la pantalla): se agranda tirando la manija del panel hacia abajo.
-const MAP_SMALL = 0.3;
-const MAP_BIG = 0.62;
-// Barra de arriba de la pantalla + pestañas Viento / Corriente / Oleaje (para centrar el lugar en el hueco del mapa).
-const HEADER_ESTIMATE = 60;
-// Bien de cerca (vista satelital), como el boceto: se ven las marinas de la zona con su nombre.
-const MAP_ALTITUDE = 0.22;
-
-function valueOf(point: AreaPoint, kind: FieldKind) {
-  if (kind === 'wind') return { value: point.wind[0], direction: point.wind_dir[0] };
-  if (kind === 'waves') return { value: point.wave[0], direction: point.wave_dir[0] };
-  return { value: point.current[0], direction: point.current_dir[0] };
-}
+type Nearby = ProfessionalSummary & { km: number | null };
 
 /**
- * Servicios náuticos (boceto «Marine Services» de Miguel): el mapa satelital de tu zona con Viento / Corriente /
- * Oleaje y las marinas cercanas con su nombre; abajo un panel que se arrastra, con el buscador de servicios,
- * los cuatro accesos (reparación, amarres, tripulaciones y formación) y el profesional más cercano destacado.
+ * Servicios náuticos, como la maqueta D de Miguel: «Publicar servicio», el buscador, los filtros de categoría y país,
+ * tu ubicación (con «Cambiar ubicación»), el mapa satelital de la zona (el planeta, detrás) y los profesionales más
+ * cercanos con «Cotizar».
  */
 export default function ServicesScreen() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { height } = useWindowDimensions();
   const [here, setHere] = useState<Coords | null>(null);
-  const [zone, setZone] = useState<string | null>(null);
-  const [featured, setFeatured] = useState<(ProfessionalSummary & { km: number }) | null>(null);
-  const [area, setArea] = useState<AreaForecast | null>(null);
-  const [kind, setKind] = useState<FieldKind | null>('wind');
-
-  // Mapa: se agranda tirando la manija hacia abajo (o tocándola), como en Eventos.
-  const [mapRatio, setMapRatio] = useState(MAP_SMALL);
-  const [dragFrom, setDragFrom] = useState<{ y: number; ratio: number; moved: boolean } | null>(null);
-  const mapHeight = Math.round(height * mapRatio);
-  const middle = (MAP_SMALL + MAP_BIG) / 2;
-  const raise = Math.max(0, 0.5 - (HEADER_ESTIMATE + mapHeight / 2) / height);
+  const [placeName, setPlaceName] = useState<string | null>(null);
+  const [changing, setChanging] = useState(false);
+  const [options, setOptions] = useState<ProfessionalFilterOptions | null>(null);
+  const [specialty, setSpecialty] = useState<string | null>(null);
+  const [country, setCountry] = useState<string | null>(null);
+  const [big, setBig] = useState(false);
+  const [mapTop, setMapTop] = useState<number | null>(null);
+  const mapRef = useRef<ComponentRef<typeof View>>(null);
+  const mapHeight = Math.round(height * (big ? MAP_BIG : MAP_SMALL));
 
   // Tu zona (sin pedir permiso de ubicación): el mapa se acerca ahí.
   useEffect(() => {
     let active = true;
-    locateMe(user?.country, false).then((c) => active && setHere(c));
+    locateMe(user?.country, false).then((c) => active && setHere((current) => current ?? c));
+    getProfessionalFilterOptions()
+      .then((data) => active && setOptions(data))
+      .catch(() => {});
     return () => {
       active = false;
     };
   }, [user?.country]);
 
+  // Sin un lugar elegido, el nombre es el de la zona de navegación más cercana.
   useEffect(() => {
-    if (!here) return undefined;
+    if (!here || placeName) return undefined;
     let active = true;
-    // Nombre de la zona de navegación más cercana, para el subtítulo.
     getWeatherPlaces()
       .then(({ zones }) => {
         const nearest = zones.reduce<{ name: string; km: number } | null>((best, z) => {
           const km = distanceKm(here, { lat: z.latitude, lng: z.longitude });
           return !best || km < best.km ? { name: z.name, km } : best;
         }, null);
-        if (active) setZone(nearest && nearest.km < 400 ? nearest.name : null);
+        if (active && nearest && nearest.km < 400) setPlaceName(nearest.name);
       })
-      .catch(() => {});
-    // Profesional destacado: el más cercano.
-    getProfessionals({})
-      .then((page) => {
-        const withKm = page.results
-          .filter((p) => p.latitude && p.longitude)
-          .map((p) => ({ ...p, km: distanceKm(here, { lat: Number(p.latitude), lng: Number(p.longitude) }) }));
-        withKm.sort((a, b) => a.km - b.km);
-        if (active) setFeatured(withKm[0] ?? null);
-      })
-      .catch(() => {});
-    // Viento, corriente y olas de la zona (ahora), para dibujar sobre el mapa.
-    getArea(herePlace(here))
-      .then((data) => active && setArea(data))
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [here]);
+  }, [here, placeName]);
 
-  const available = (k: FieldKind) => (k === 'wind' ? !!area : k === 'waves' ? !!area?.has_waves : !!area?.has_currents);
-  const field = useMemo(() => {
-    if (!area || !kind) return null;
-    const cells = area.points.map((p) => ({ lat: p.lat, lng: p.lng, ...valueOf(p, kind) }));
-    return { kind, step: area.step ?? 0.5, cells };
-  }, [area, kind]);
-
+  // El planeta (detrás) se centra en el hueco del mapa.
   useEffect(() => {
     if (!here) return;
-    setPlanetFocus('/services', { lat: here.lat, lng: here.lng, altitude: MAP_ALTITUDE, raise, field });
-  }, [here, raise, field]);
+    const raise = mapTop === null ? 0.2 : Math.max(0, 0.5 - (mapTop + mapHeight / 2) / height);
+    setPlanetFocus('/services', { lat: here.lat, lng: here.lng, altitude: MAP_ALTITUDE, raise, field: null });
+  }, [here, mapTop, mapHeight, height]);
   useEffect(() => () => setPlanetFocus('/services', null), []);
+
+  const choosePlace = (place: { lat: number; lng: number; name: string }) => {
+    setHere({ lat: place.lat, lng: place.lng });
+    setPlaceName(place.name);
+    setChanging(false);
+  };
 
   return (
     <Screen>
-      {/* Viento / Corriente / Oleaje sobre el mapa (tocar la elegida la apaga). */}
-      <View style={styles.tabs} accessibilityRole="tablist">
-        {LAYERS.map((layer) => {
-          const active = layer === kind;
-          const enabled = available(layer);
-          return (
-            <Pressable
-              key={layer}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active, disabled: !enabled }}
-              disabled={!enabled}
-              onPress={() => setKind(active ? null : layer)}
-              style={[styles.tab, active && styles.tabActive, !enabled && { opacity: 0.4 }]}
-            >
-              <Text style={[styles.tabText, active && { color: '#fff' }]}>{t(`weather.layers.${layer}`)}</Text>
-            </Pressable>
-          );
-        })}
+      <View style={styles.header}>
+        <Text style={styles.title}>
+          {t('services.hubTitle')}
+        </Text>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push({ pathname: '/sections/[key]', params: { key: 'publish-service' } })}
+          style={({ pressed }) => [styles.publish, pressed && { opacity: 0.7 }]}
+        >
+          <Ionicons name="add" size={18} color={colors.primary} />
+          <Text style={styles.publishText} numberOfLines={1}>
+            {t('services.publish')}
+          </Text>
+        </Pressable>
       </View>
 
-      {/* Hueco para ver el mapa (el planeta está detrás, acercado a tu zona). */}
-      <View style={{ height: mapHeight }} pointerEvents="none" />
+      <ServiceSearch here={here} />
 
-      <View style={styles.panel}>
-        {/* Manija: tirando hacia abajo se agranda el mapa; hacia arriba, vuelve. */}
-        <View
-          onStartShouldSetResponder={() => true}
-          onResponderGrant={(e) => setDragFrom({ y: e.nativeEvent.pageY, ratio: mapRatio, moved: false })}
-          onResponderMove={(e) => {
-            if (!dragFrom) return;
-            const dy = e.nativeEvent.pageY - dragFrom.y;
-            if (Math.abs(dy) > 4 && !dragFrom.moved) setDragFrom({ ...dragFrom, moved: true });
-            setMapRatio(Math.min(MAP_BIG, Math.max(MAP_SMALL, dragFrom.ratio + dy / height)));
-          }}
-          onResponderRelease={() => {
-            // Un toque abre o cierra; al soltar un arrastre se acomoda en el tamaño más cercano.
-            if (dragFrom && !dragFrom.moved) setMapRatio(dragFrom.ratio > middle ? MAP_SMALL : MAP_BIG);
-            else setMapRatio((r) => (r > middle ? MAP_BIG : MAP_SMALL));
-            setDragFrom(null);
-          }}
-          onResponderTerminate={() => setDragFrom(null)}
+      <View style={styles.filters}>
+        <SelectField
+          compact
+          fill
+          icon="layers-outline"
+          label={t('services.categoriesLabel')}
+          value={specialty}
+          placeholder={t('services.categoriesLabel')}
+          options={(options?.specialties ?? []).map((s) => ({ value: s.slug, label: s.name }))}
+          onChange={setSpecialty}
+        />
+        <SelectField
+          compact
+          fill
+          icon="location-outline"
+          label={t('services.countriesLabel')}
+          value={country}
+          placeholder={t('services.countriesLabel')}
+          options={(options?.countries ?? []).map((c) => ({ value: c.value, label: c.label }))}
+          onChange={setCountry}
+        />
+      </View>
+
+      <View style={styles.place}>
+        <Ionicons name="location-outline" size={18} color={colors.text} />
+        <Text style={styles.placeText} numberOfLines={1}>
+          {placeName ?? t('services.yourArea')}
+        </Text>
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setChanging(true)}>
+          <Text style={styles.link}>{t('services.changeLocation')}</Text>
+        </Pressable>
+      </View>
+
+      {/* Hueco para ver el mapa: el planeta está detrás, acercado a tu zona. */}
+      <View
+        ref={mapRef}
+        onLayout={() => mapRef.current?.measureInWindow((_x, y) => setMapTop(y))}
+        style={[styles.map, { height: mapHeight }]}
+        pointerEvents="box-none"
+      >
+        <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t(mapRatio > MAP_SMALL ? 'calendar.smallerMap' : 'calendar.biggerMap')}
-          style={styles.handleArea}
+          onPress={() => setBig((b) => !b)}
+          style={({ pressed }) => [styles.mapButton, pressed && { opacity: 0.8 }]}
         >
-          <View style={styles.handle} />
-        </View>
+          <Ionicons name={big ? 'contract-outline' : 'map-outline'} size={16} color={colors.text} />
+          <Text style={styles.mapButtonText}>{big ? t('services.smallerMap') : t('services.seeMap')}</Text>
+        </Pressable>
+      </View>
 
-        <Text style={styles.title}>{t('services.hubTitle')}</Text>
-        {zone ? (
-          <View style={styles.zone}>
-            <Ionicons name="location-outline" size={18} color={colors.text} />
-            <Text style={styles.zoneText}>{zone}</Text>
-            <View style={styles.zoneLine} />
+      <NearbyList here={here} specialty={specialty} country={country} />
+
+      <View style={styles.more}>
+        {MORE_LINKS.map(({ key, href }) => (
+          <Pressable key={key} accessibilityRole="link" hitSlop={6} onPress={() => router.push(href)}>
+            <Text style={styles.link}>{t(`services.categories.${key}`)}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <ChangeLocation
+        visible={changing}
+        onClose={() => setChanging(false)}
+        onPick={choosePlace}
+        onMyLocation={async () => {
+          const c = await locateMe(user?.country, true);
+          setHere(c);
+          setPlaceName(null);
+          setChanging(false);
+        }}
+      />
+    </Screen>
+  );
+}
+
+/** «Profesionales cercanos»: los más cerca de tu ubicación (con la categoría y el país elegidos) y «Cotizar». */
+function NearbyList({ here, specialty, country }: { here: Coords | null; specialty: string | null; country: string | null }) {
+  const { t } = useTranslation();
+  const key = `${specialty ?? ''}|${country ?? ''}|${here ? `${here.lat.toFixed(2)},${here.lng.toFixed(2)}` : ''}`;
+  const [state, setState] = useState<{ key: string; items?: Nearby[]; error?: boolean }>({ key: '' });
+
+  useEffect(() => {
+    let active = true;
+    getProfessionals({ specialty, country })
+      .then((page) => {
+        const items = page.results.map((p) => ({
+          ...p,
+          km: here && p.latitude && p.longitude ? distanceKm(here, { lat: Number(p.latitude), lng: Number(p.longitude) }) : null,
+        }));
+        items.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
+        if (active) setState({ key, items: items.slice(0, NEARBY_SIZE) });
+      })
+      .catch(() => active && setState({ key, error: true }));
+    return () => {
+      active = false;
+    };
+    // La clave resume la ubicación y los filtros.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  const current = state.key === key;
+  const items = current ? state.items : undefined;
+
+  return (
+    <View style={{ gap: spacing.sm }}>
+      <View style={styles.sectionHead}>
+        <Text style={styles.sectionTitle}>{t('services.nearby')}</Text>
+        <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.push('/professionals')}>
+          <Text style={styles.link}>{t('services.seeAll')}</Text>
+        </Pressable>
+      </View>
+      {!current ? <ActivityIndicator color={colors.primary} /> : null}
+      {current && state.error ? <Text style={typography.caption}>{t('services.loadError')}</Text> : null}
+      {items && items.length === 0 ? <Text style={typography.caption}>{t('services.noNearby')}</Text> : null}
+      {items?.map((p) => (
+        <Pressable
+          key={p.id}
+          accessibilityRole="link"
+          onPress={() => router.push({ pathname: '/professionals/[slug]', params: { slug: p.slug } })}
+          style={({ pressed }) => [styles.pro, pressed && { opacity: 0.85 }]}
+        >
+          <View style={styles.proImage}>
+            {p.logo ? (
+              <Image source={{ uri: p.logo }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+            ) : (
+              <Ionicons name="construct-outline" size={24} color={colors.primary} />
+            )}
           </View>
-        ) : null}
+          <View style={styles.proText}>
+            <Text style={styles.proTitle} numberOfLines={1}>
+              {p.specialties[0]?.name ?? p.name}
+            </Text>
+            <Text style={typography.caption} numberOfLines={1}>
+              {p.name}
+            </Text>
+            <View style={styles.proPlace}>
+              <Ionicons name="location-outline" size={13} color={colors.textMuted} />
+              <Text style={[typography.caption, { flexShrink: 1 }]} numberOfLines={1}>
+                {[p.city, p.km !== null ? `${Math.round(p.km)} km` : null].filter(Boolean).join(' · ')}
+              </Text>
+            </View>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${t('services.quote')}: ${p.name}`}
+            onPress={() => router.push({ pathname: '/professionals/quote/[slug]', params: { slug: p.slug } })}
+            style={({ pressed }) => [styles.quote, pressed && { opacity: 0.8 }]}
+          >
+            <Text style={styles.quoteText}>{t('services.quote')}</Text>
+          </Pressable>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
 
-        <ServiceSearch here={here} />
+/** «Cambiar ubicación»: buscar un lugar (ciudad, puerto, marina) o usar la ubicación del dispositivo. */
+function ChangeLocation({
+  visible,
+  onClose,
+  onPick,
+  onMyLocation,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onPick: (place: { lat: number; lng: number; name: string }) => void;
+  onMyLocation: () => void;
+}) {
+  const { t } = useTranslation();
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<Place[] | null>(null);
+  const [loading, setLoading] = useState(false);
 
-        <View style={styles.grid}>
-          {CATEGORIES.map(({ key, icon, href }) => (
+  // Se busca al confirmar (no mientras se escribe): así lo pide el servicio de mapas.
+  const run = () => {
+    const q = query.trim();
+    if (q.length < 2) return;
+    setLoading(true);
+    searchPlaces(q)
+      .then(setResults)
+      .catch(() => setResults([]))
+      .finally(() => setLoading(false));
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <SafeAreaView style={styles.backdrop}>
+        <View style={styles.modal}>
+          <Text style={typography.heading}>{t('services.changeLocation')}</Text>
+          <View style={styles.search}>
+            <Ionicons name="search" size={18} color={colors.textMuted} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              onSubmitEditing={run}
+              placeholder={t('services.placePlaceholder')}
+              placeholderTextColor={colors.textMuted}
+              style={styles.searchInput}
+              returnKeyType="search"
+              autoFocus
+              accessibilityLabel={t('services.placePlaceholder')}
+            />
+            {loading ? <ActivityIndicator size="small" color={colors.primary} /> : null}
+          </View>
+          <Button title={t('services.searchPlace')} variant="secondary" onPress={run} disabled={query.trim().length < 2} />
+          {results?.map((place) => (
             <Pressable
-              key={key}
-              accessibilityRole="link"
-              onPress={() => router.push(href)}
-              style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-                styles.tile,
-                (pressed || hovered) && { borderColor: colors.primary },
-              ]}
+              key={`${place.lat},${place.lng}`}
+              accessibilityRole="button"
+              onPress={() => onPick({ lat: place.lat, lng: place.lng, name: place.name })}
+              style={({ pressed }) => [styles.result, pressed && { backgroundColor: colors.surfaceRaised }]}
             >
-              <Ionicons name={icon} size={30} color={ACCENT} />
-              <View style={styles.tileDivider} />
-              <Text style={styles.tileText}>{t(`services.categories.${key}`)}</Text>
+              <Ionicons name="location-outline" size={18} color={colors.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.resultName} numberOfLines={1}>
+                  {place.name}
+                </Text>
+                <Text style={typography.caption} numberOfLines={1}>
+                  {place.subtitle}
+                </Text>
+              </View>
             </Pressable>
           ))}
+          {results && results.length === 0 ? <Text style={typography.caption}>{t('services.noPlaces')}</Text> : null}
+          <Button title={t('services.useMyLocation')} variant="ghost" onPress={onMyLocation} />
+          <Button title={t('common.cancel')} variant="secondary" onPress={onClose} />
         </View>
-
-        {featured ? (
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => router.push({ pathname: '/professionals/[slug]', params: { slug: featured.slug } })}
-            style={({ pressed }) => [styles.featured, pressed && { opacity: 0.9 }]}
-          >
-            <View style={styles.featuredImage}>
-              {featured.logo ? (
-                <Image source={{ uri: featured.logo }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-              ) : (
-                <Ionicons name="construct" size={36} color={colors.primary} />
-              )}
-            </View>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={styles.featuredTitle} numberOfLines={2}>
-                {t('services.featured', { specialty: featured.specialties[0]?.name ?? t('services.professionals'), city: featured.city })}
-              </Text>
-              <Text style={styles.muted} numberOfLines={1}>
-                {featured.name}
-              </Text>
-              <View style={styles.zone}>
-                <Ionicons name="location-outline" size={15} color={colors.textMuted} />
-                <Text style={styles.muted}>{[featured.city, featured.country_name].filter(Boolean).join(' · ')}</Text>
-              </View>
-            </View>
-            <View style={styles.chevron}>
-              <Ionicons name="chevron-forward" size={18} color={ACCENT} />
-            </View>
-          </Pressable>
-        ) : null}
-      </View>
-    </Screen>
+      </SafeAreaView>
+    </Modal>
   );
 }
 
@@ -277,6 +396,7 @@ function ServiceSearch({ here }: { here: Coords | null }) {
           placeholderTextColor={colors.textMuted}
           style={styles.searchInput}
           returnKeyType="search"
+          autoCorrect={false}
           accessibilityLabel={t('services.search')}
         />
         {searching ? <ActivityIndicator size="small" color={colors.primary} /> : null}
@@ -301,12 +421,12 @@ function ServiceSearch({ here }: { here: Coords | null }) {
                 }
                 style={({ pressed }) => [styles.result, pressed && { backgroundColor: 'rgba(47,140,255,0.12)' }]}
               >
-                <Ionicons name={result.type === 'marina' ? 'boat-outline' : 'construct-outline'} size={20} color={ACCENT} />
+                <Ionicons name={result.type === 'marina' ? 'boat-outline' : 'construct-outline'} size={20} color={colors.primary} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.resultName} numberOfLines={1}>
                     {result.item.name}
                   </Text>
-                  <Text style={styles.muted} numberOfLines={1}>
+                  <Text style={typography.caption} numberOfLines={1}>
                     {[
                       result.type === 'marina' ? t(`services.kindOne.${result.item.kind}`) : result.item.specialties[0]?.name,
                       result.item.city,
@@ -320,7 +440,7 @@ function ServiceSearch({ here }: { here: Coords | null }) {
               </Pressable>
             ))
           ) : (
-            <Text style={[styles.muted, { padding: spacing.md }]}>{t('services.noResults')}</Text>
+            <Text style={[typography.caption, { padding: spacing.md }]}>{t('services.noResults')}</Text>
           )}
         </View>
       ) : null}
@@ -328,104 +448,100 @@ function ServiceSearch({ here }: { here: Coords | null }) {
   );
 }
 
-const ACCENT = '#2fd4e0';
-
+// Mismos tamaños que la Tienda y Eventos.
 const styles = StyleSheet.create({
-  tabs: {
+  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
+  title: { flexGrow: 1, flexShrink: 1, flexBasis: 150, color: colors.text, fontFamily: fonts.display, fontSize: 26 },
+  publish: {
     flexDirection: 'row',
-    alignSelf: 'center',
-    padding: 4,
-    gap: 4,
-    borderRadius: radius.pill,
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(120,160,230,0.45)',
-    backgroundColor: 'rgba(11,23,48,0.85)',
+    borderColor: colors.primary,
+    backgroundColor: colors.surface,
+    flexShrink: 0,
   },
-  tab: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.pill },
-  tabActive: { backgroundColor: colors.primary },
-  tabText: { color: colors.text, fontFamily: fonts.semibold, fontSize: 14 },
-  panel: {
-    gap: spacing.lg,
-    padding: spacing.lg,
-    paddingTop: spacing.sm,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: 'rgba(120,160,230,0.35)',
-    backgroundColor: 'rgba(11,23,48,0.92)',
-    marginTop: -spacing.lg,
-  },
-  handleArea: { alignItems: 'center', paddingVertical: spacing.sm },
-  handle: { width: 44, height: 5, borderRadius: 3, backgroundColor: 'rgba(230,237,247,0.55)' },
-  title: { color: colors.text, fontFamily: fonts.display, fontSize: 28, marginTop: -spacing.sm },
-  zone: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  zoneText: { color: colors.text, fontStyle: 'italic', letterSpacing: 2, fontSize: 15 },
-  zoneLine: { flex: 1, height: 1, backgroundColor: ACCENT, opacity: 0.6, marginLeft: spacing.sm },
+  publishText: { color: colors.primary, fontWeight: '700', fontSize: 14 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    minHeight: 48,
     paddingHorizontal: spacing.md,
-    height: 46,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: 'rgba(120,160,230,0.35)',
-    backgroundColor: 'rgba(17,33,63,0.85)',
-  },
-  searchInput: { flex: 1, color: colors.text, fontSize: 15, height: '100%' },
-  results: {
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(120,160,230,0.35)',
-    backgroundColor: 'rgba(17,33,63,0.95)',
-    overflow: 'hidden',
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
+  searchInput: { flex: 1, minWidth: 0, color: colors.text, fontSize: 16, paddingVertical: spacing.sm },
+  results: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: 'hidden' },
   result: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 2 },
   resultName: { color: colors.text, fontFamily: fonts.semibold, fontSize: 15 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  tile: {
-    flexGrow: 1,
-    flexBasis: '45%',
-    minHeight: 76,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.md,
+  filters: { flexDirection: 'row', gap: spacing.sm },
+  place: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
+  placeText: { flex: 1, minWidth: 0, color: colors.text, fontStyle: 'italic', fontSize: 15 },
+  link: { color: colors.primary, fontWeight: '700', fontSize: 14 },
+  map: {
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(120,160,230,0.35)',
-    backgroundColor: 'rgba(17,33,63,0.85)',
+    borderColor: 'rgba(120,160,230,0.55)',
+    justifyContent: 'flex-end',
+    alignItems: 'flex-end',
+    padding: spacing.sm,
   },
-  tileDivider: { width: 1, alignSelf: 'stretch', marginVertical: spacing.md, backgroundColor: colors.border },
-  tileText: { flex: 1, color: colors.text, fontFamily: fonts.heading, fontSize: 15 },
-  featured: {
+  mapButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.xs + 2,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: 'rgba(11,23,48,0.9)',
+  },
+  mapButtonText: { color: colors.text, fontWeight: '600', fontSize: 13 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  sectionTitle: { flex: 1, ...typography.heading, fontSize: 18 },
+  pro: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     padding: spacing.sm,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(120,160,230,0.35)',
-    backgroundColor: 'rgba(17,33,63,0.85)',
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
-  featuredImage: {
-    width: 110,
-    height: 90,
+  proImage: {
+    width: 64,
+    height: 56,
     borderRadius: radius.sm,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surfaceRaised,
   },
-  featuredTitle: { color: colors.text, fontFamily: fonts.heading, fontSize: 16 },
-  muted: { color: colors.textMuted, fontSize: 13 },
-  chevron: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+  proText: { flex: 1, minWidth: 0, gap: 1 },
+  proTitle: { color: colors.text, fontFamily: fonts.heading, fontSize: 15 },
+  proPlace: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  quote: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, backgroundColor: colors.primary },
+  quoteText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  more: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg, justifyContent: 'center' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(3,7,18,0.72)', justifyContent: 'center', padding: spacing.lg },
+  modal: {
+    width: '100%',
+    maxWidth: 480,
+    maxHeight: '85%',
+    alignSelf: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: ACCENT,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.xs,
+    borderColor: colors.border,
+    padding: spacing.lg,
+    gap: spacing.md,
   },
 });

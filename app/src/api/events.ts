@@ -45,6 +45,8 @@ export type EventFilters = {
   boatClass?: string | null;
   /** Mes como 'AAAA-MM': se piden las regatas que caen (aunque sea en parte) en ese mes. */
   month?: string | null;
+  /** Año entero (lo usa «Buscar más regatas» desde los destacados); el mes, si hay, manda. */
+  year?: number | null;
   /** Texto libre: nombre, ciudad, sede, organizador, país o clase (sin importar tildes). */
   q?: string | null;
 };
@@ -71,6 +73,9 @@ export function getEvents(filters: EventFilters, page = 1) {
     const { from, to } = monthRange(filters.month);
     query.set('from', from);
     query.set('to', to);
+  } else if (filters.year) {
+    query.set('from', `${filters.year}-01-01`);
+    query.set('to', `${filters.year}-12-31`);
   }
   const path = `/events/?${query}`;
   // Con sesión se manda el token: lo necesita "Siguiendo" (y no cambia nada en las demás pestañas).
@@ -253,3 +258,20 @@ export const setFollowing = (slug: string, follow: boolean) =>
 
 export const getEventMedia = (slug: string, page = 1) =>
   api<Page<EventMedia>>(`/events/${encodeURIComponent(slug)}/media/?page=${page}`);
+
+/** La vista de Eventos: general, o una clase, un país o un club. */
+export type EventScope =
+  | { kind: 'class'; value: string; label: string }
+  | { kind: 'country'; value: string; label: string }
+  | { kind: 'club'; value: number; label: string };
+
+export type FeaturedEvents = { year: number; years: number[]; results: EventSummary[] };
+
+/** Las destacadas de un año (hasta 8) en la vista elegida: primero las marcadas en el panel, después por importancia. */
+export function getFeaturedEvents(year: number, scope: EventScope | null) {
+  const query = new URLSearchParams({ year: String(year) });
+  if (scope?.kind === 'class') query.set('class', scope.value);
+  if (scope?.kind === 'country') query.set('country', scope.value);
+  if (scope?.kind === 'club') query.set('club', String(scope.value));
+  return api<FeaturedEvents>(`/events/featured/?${query}`, { auth: false });
+}

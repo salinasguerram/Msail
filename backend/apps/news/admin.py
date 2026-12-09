@@ -10,7 +10,7 @@ from unfold.decorators import action, display
 
 from apps.core.images import thumbnail_html
 
-from .models import Article, Highlight
+from .models import Article, Highlight, HomeCard
 
 HIGHLIGHT_LABELS = {Highlight.DAY: "Portada del día", Highlight.WEEK: "Semana"}
 
@@ -114,3 +114,24 @@ class ArticleAdmin(ModelAdmin):
             "change_url": reverse("admin:news_article_change", args=[article.pk]),
         }
         return TemplateResponse(request, "admin/news/preview.html", context)
+
+
+@admin.register(HomeCard)
+class HomeCardAdmin(ModelAdmin):
+    """Las dos tarjetas destacadas del inicio (Crucero, Regatas…): se ven las dos primeras visibles, por orden."""
+
+    list_display = ["preview", "label", "title", "event", "order", "is_active"]
+    list_display_links = ["preview", "label", "title"]
+    list_editable = ["order", "is_active"]
+    autocomplete_fields = ["event"]
+    fieldsets = [
+        (None, {"fields": ["label", "title", "subtitle", "image"]}),
+        ("Al tocarla", {"fields": ["video_url", "event", "link_url"], "description": "Completá uno: el video, la regata o un link."}),
+        ("Dónde se ve", {"fields": ["order", "is_active"]}),
+    ]
+
+    @display(description="Foto")
+    def preview(self, card):
+        if card.image:
+            return thumbnail_html(card.image)
+        return format_html('<img src="{}" style="height:48px;border-radius:6px">', card.video_thumbnail) if card.video_thumbnail else "—"

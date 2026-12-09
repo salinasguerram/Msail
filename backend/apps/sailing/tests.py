@@ -1,6 +1,9 @@
+from datetime import date
 from io import StringIO
+
 from django.core.management import call_command
 from django.test import TestCase
+from rest_framework.test import APITestCase
 
 from apps.geo.models import Country, Region
 
@@ -48,3 +51,31 @@ class SeedClubsTests(TestCase):
         call_command("seed_clubs", stdout=StringIO(), stderr=err)
         self.assertIn("seed_base", err.getvalue())
         self.assertEqual(Club.objects.count(), 0)
+
+
+class CatalogFilterTests(APITestCase):
+    """Eventos → Países filtra por fechas con regatas; Eventos → Clubes pide todos los de un país."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from apps.events.models import Event
+
+        call_command("seed_base", stdout=StringIO())
+        es, us = Country.objects.get(iso_code="ES"), Country.objects.get(iso_code="US")
+        Event.objects.create(name="Semana", slug="semana", event_type="inshore", country=es,
+                             start_date=date(2027, 3, 5), end_date=date(2027, 3, 7))
+        Event.objects.create(name="Larga", slug="larga", event_type="offshore", country=us, start_date=date(2027, 2, 20))
+        Event.objects.create(name="Oculta", slug="oculta", event_type="inshore", country=us,
+                             start_date=date(2027, 3, 6), is_published=False)
+        for i in range(25):
+            Club.objects.create(name=f"Club {i}", slug=f"club-{i}", country=es)
+
+    def test_countries_with_events_in_range(self):
+        response = self.client.get("/api/countries/", {"events_from": "2027-03-06", "events_to": "2027-03-07"})
+        self.assertEqual([c["iso_code"] for c in response.data], ["ES"])
+        self.assertGreater(len(self.client.get("/api/countries/").data), 30)
+        self.assertEqual(self.client.get("/api/countries/", {"events_from": "mañana"}).status_code, 400)
+
+    def test_clubs_page_size(self):
+        self.assertEqual(len(self.client.get("/api/clubs/", {"country": "ES"}).data["results"]), 20)
+        self.assertEqual(len(self.client.get("/api/clubs/", {"country": "ES", "page_size": 200}).data["results"]), 25)

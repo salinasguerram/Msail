@@ -127,7 +127,7 @@ export function HeroEvent({ event }: { event: EventSummary }) {
 }
 
 /** Fechas cortas de la fila: "7–13" / "MAR", o "26–3" / "MAR–ABR" si termina en otro mes. */
-function shortDates(event: EventSummary, language: string) {
+export function shortDates(event: Pick<EventSummary, 'start_date' | 'end_date'>, language: string) {
   const start = apiDate(event.start_date);
   const end = event.end_date ? apiDate(event.end_date) : null;
   const shortMonth = (d: Date) => d.toLocaleDateString(language, { month: 'short' }).replace('.', '').toUpperCase();

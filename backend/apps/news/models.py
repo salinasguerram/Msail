@@ -138,3 +138,52 @@ class Article(models.Model):
             self.cover_thumb = None
         self.search_text = self.build_search_text()
         super().save(*args, **kwargs)
+
+
+class HomeCard(models.Model):
+    """
+    Tarjeta destacada del inicio (debajo de «Ver noticias»): por ejemplo una de Crucero con el video de una travesía
+    y una de Regatas con la foto de la flota y el botón a la regata. Se ven las dos primeras activas, por orden.
+    """
+
+    MAX_VISIBLE = 2
+
+    label = models.CharField(_("etiqueta"), max_length=40, help_text=_("Arriba del título. Ej: Crucero, Regatas."))
+    title = models.CharField(_("título"), max_length=80)
+    subtitle = models.CharField(_("bajada"), max_length=120, blank=True)
+    image = models.ImageField(
+        _("foto"), upload_to="home/", blank=True, help_text=_("Horizontal. Si hay video de YouTube y no hay foto, se usa su miniatura.")
+    )
+    video_url = models.URLField(_("link del video"), blank=True, help_text=_("YouTube, Vimeo, Instagram… Muestra el botón de reproducir."))
+    event = models.ForeignKey(
+        "events.Event",
+        verbose_name=_("regata / campeonato"),
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text=_("Muestra el botón «Ver regata», que abre su ficha."),
+    )
+    link_url = models.URLField(_("otro link"), blank=True, help_text=_("Si no es un video ni una regata: lo que se abre al tocarla."))
+    order = models.PositiveSmallIntegerField(_("orden"), default=0)
+    is_active = models.BooleanField(_("visible"), default=True)
+
+    class Meta:
+        verbose_name = _("destacado del inicio")
+        verbose_name_plural = _("destacados del inicio")
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return f"{self.label} · {self.title}"
+
+    def clean(self):
+        if not (self.video_url or self.event_id or self.link_url):
+            raise ValidationError(_("Poné el link del video, la regata o el link que se abre al tocar la tarjeta."))
+
+    @property
+    def video_thumbnail(self):
+        """Miniatura de YouTube (sin pedir nada a YouTube), para cuando no se subió foto."""
+        from apps.msailing.models import YOUTUBE_ID
+
+        match = YOUTUBE_ID.search(self.video_url or "")
+        return f"https://img.youtube.com/vi/{match.group(1)}/hqdefault.jpg" if match else None

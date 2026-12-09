@@ -8,14 +8,14 @@ import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { HUBS } from '@/components/sections/hubs';
+import { HOME_HUBS } from '@/components/sections/hubs';
 import { colors, fonts, spacing } from '@/theme';
 
 export function HubLinks() {
   const { t } = useTranslation();
   return (
     <View style={styles.row}>
-      {HUBS.map((hub, index) => (
+      {HOME_HUBS.map((hub, index) => (
         <Fragment key={hub.key}>
           {index ? <View style={styles.divider} /> : null}
           <Pressable

@@ -402,3 +402,65 @@ class EventFleetTests(CalendarTestCase):
         finished = {b["name"]: b for b in self.fleet(self.past)["boats"]}
         self.assertEqual(finished["Viento Sur"]["track"], [[-33.1, -71.7]])
         self.assertFalse(self.fleet(self.past)["can_enter"])
+
+
+class FeaturedEventsTests(APITestCase):
+    """Eventos → Destacados: hasta 8 por año; primero las marcadas en esa vista y después por importancia."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_base", stdout=StringIO())
+        cls.es = Country.objects.get(iso_code="ES")
+        cls.us = Country.objects.get(iso_code="US")
+        cls.club = Club.objects.create(name="Club Test", slug="club-test", country=cls.es)
+        cls.j24 = BoatClass.objects.get(slug="j24")
+        cls.year = timezone.localdate().year + 1
+
+        def event(name, month, level="national", country=None, classes=(), **extra):
+            e = Event.objects.create(
+                name=name, slug=name.lower().replace(" ", "-"), event_type=EventType.INSHORE,
+                start_date=timezone.datetime(cls.year, month, 1).date(), country=country or cls.es,
+                ranking_level=level, **extra,
+            )
+            e.boat_classes.set(classes)
+            return e
+
+        event("Nacional", 2)
+        event("Mundial", 9, level="world")
+        event("Continental", 5, level="continental", classes=[cls.j24])
+        event("Club chica", 1, level="club", featured=True)
+        event("Regional J24", 3, level="regional", classes=[cls.j24], featured_in_class=True)
+        event("Del club", 4, level="club", organizer_club=cls.club, featured_in_club=True)
+        event("Otra", 6, country=cls.us)
+        for i in range(6):
+            event(f"Relleno {i}", 7, level="club")
+        event("Demo", 3, level="world", is_demo=True)
+        event("Oculta", 3, level="world", is_published=False)
+        Event.objects.create(name="Año anterior", slug="anio-anterior", event_type=EventType.INSHORE,
+                             start_date=timezone.datetime(cls.year - 1, 3, 1).date(), country=cls.es, ranking_level="world")
+
+    def featured(self, **params):
+        response = self.client.get("/api/events/featured/", {"year": self.year, **params})
+        self.assertEqual(response.status_code, 200, response.data)
+        return response.data
+
+    def test_marked_first_then_by_level_and_date(self):
+        names = [e["name"] for e in self.featured()["results"]]
+        self.assertEqual(names[:5], ["Club chica", "Mundial", "Continental", "Nacional", "Otra"])
+        self.assertEqual(len(names), 8)
+        self.assertNotIn("Demo", names)
+        self.assertNotIn("Oculta", names)
+
+    def test_class_view_uses_class_flag(self):
+        names = [e["name"] for e in self.featured(**{"class": "j24"})["results"]]
+        self.assertEqual(names, ["Regional J24", "Continental"])
+
+    def test_country_and_club_views(self):
+        self.assertEqual([e["name"] for e in self.featured(country="us")["results"]], ["Otra"])
+        names = [e["name"] for e in self.featured(club=str(self.club.pk))["results"]]
+        self.assertEqual(names, ["Del club"])
+        self.assertEqual(self.featured(club="abc")["results"], [])
+
+    def test_years_and_validation(self):
+        self.assertEqual(self.featured()["years"], [self.year - 1, self.year])
+        self.assertEqual(self.client.get("/api/events/featured/", {"year": "27"}).status_code, 400)

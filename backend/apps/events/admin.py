@@ -193,7 +193,7 @@ def next_year(value):
 @admin.register(Event)
 class EventAdmin(ModelAdmin):
     list_display = ["name", "start_date", "end_date", "status_label", "event_type", "country", "organizer_display", "is_published"]
-    list_filter = [StatusFilter, "event_type", "is_published", "is_demo", "country", "boat_classes"]
+    list_filter = [StatusFilter, "event_type", "is_published", "featured", "is_demo", "country", "boat_classes"]
     search_fields = ["name", "city", "venue", "organizer_name", "organizer_club__name"]
     prepopulated_fields = {"slug": ("name",)}
     autocomplete_fields = ["country", "region", "organizer_club", "professionals"]
@@ -213,6 +213,15 @@ class EventAdmin(ModelAdmin):
         ("Inscripción", {"fields": ("entry_url", "entry_deadline")}),
         ("Información", {"fields": ("cover", "description", "website", "live_stream_url", "live_tracking_url")}),
         ("Resultados", {"fields": ("results_url", "results_partial")}),
+        (
+            "Destacada",
+            {
+                "fields": ("featured", "featured_in_class", "featured_in_country", "featured_in_club"),
+                "description": "En Eventos se muestran hasta 8 regatas destacadas por año en cada vista (general, "
+                "por clase, por país y por club). Primero van las marcadas acá; el resto se completa solo con los "
+                "mundiales, continentales y nacionales del año.",
+            },
+        ),
         (
             "Ranking",
             {

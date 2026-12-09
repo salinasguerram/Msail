@@ -74,6 +74,17 @@ class CatalogTests(StoreBase):
         self.assertEqual(len(self.client.get("/api/store/products/?q=vela").data["results"]), 1)
         self.assertEqual(len(self.client.get("/api/store/products/?category=apparel").data["results"]), 1)
 
+    def test_country_filter_and_options(self):
+        other = Seller.objects.create(
+            user=make_user("us@example.com"), name="US Sails", country=self.us, email="us@example.com",
+            status=SellerStatus.APPROVED, stripe_account_id="acct_2", stripe_ready=True,
+        )
+        Product.objects.create(seller=other, title="Spinnaker", category="sails", price=Decimal("300"))
+        titles = {p["title"] for p in self.client.get("/api/store/products/?country=us").data["results"]}
+        self.assertEqual(titles, {"Spinnaker"})
+        countries = self.client.get("/api/store/options/").data["countries"]
+        self.assertEqual([(c["iso_code"], c["total"]) for c in countries], [("AR", 2), ("US", 1)])
+
     def test_search_ignores_accents_and_finds_the_shop_name(self):
         Product.objects.create(seller=self.seller, title="Cabo de Dyneema para escotín", price=12)
         search = lambda q: {p["title"] for p in self.client.get("/api/store/products/", {"q": q}).data["results"]}  # noqa: E731

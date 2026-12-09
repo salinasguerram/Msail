@@ -1,0 +1,124 @@
+/**
+ * Inicio, debajo del buscador: el enlace «Ver noticias» y las dos tarjetas destacadas (Crucero, Regatas…), que se
+ * cargan en el panel (Noticias → Destacados del inicio). Mientras no haya ninguna cargada, solo se ve el enlace.
+ *
+ * Cada tarjeta: etiqueta, título, bajada y foto (o la miniatura del video). Con video muestra el botón de reproducir
+ * y lo abre; con regata, «Ver regata» abre su ficha; si no, abre el link que se cargó.
+ */
+
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { getHomeFeatures, type HomeFeature } from '@/api/news';
+import { colors, fonts, radius, spacing } from '@/theme';
+
+export function NewsLink() {
+  const { t } = useTranslation();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => router.push('/news')}
+      hitSlop={6}
+      style={({ pressed }) => [styles.newsLink, pressed && { opacity: 0.6 }]}
+    >
+      <Text style={styles.newsText}>{t('explore.seeNews')}</Text>
+      <Ionicons name="arrow-forward" size={16} color={colors.text} />
+    </Pressable>
+  );
+}
+
+export function FeaturedCards() {
+  const [cards, setCards] = useState<HomeFeature[]>([]);
+  useEffect(() => {
+    getHomeFeatures()
+      .then(setCards)
+      .catch(() => {});
+  }, []);
+  if (!cards.length) return null;
+  return (
+    <View style={{ gap: spacing.sm }}>
+      {cards.map((card) => (
+        <FeaturedCard key={card.id} card={card} />
+      ))}
+    </View>
+  );
+}
+
+function FeaturedCard({ card }: { card: HomeFeature }) {
+  const { t } = useTranslation();
+  const open = () => {
+    if (card.video_url) Linking.openURL(card.video_url);
+    else if (card.event) router.push({ pathname: '/events/[slug]', params: { slug: card.event.slug } });
+    else if (card.link_url) Linking.openURL(card.link_url);
+  };
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`${card.label}: ${card.title}`}
+      onPress={open}
+      style={({ pressed }) => [styles.card, pressed && { opacity: 0.9 }]}
+    >
+      {card.image ? <Image source={{ uri: card.image }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
+      <View style={styles.shade} />
+      <View style={styles.body}>
+        <Text style={styles.label} numberOfLines={1}>
+          {card.label}
+        </Text>
+        <Text style={styles.title} numberOfLines={2}>
+          {card.title}
+        </Text>
+        {card.subtitle ? (
+          <Text style={styles.subtitle} numberOfLines={1}>
+            {card.subtitle}
+          </Text>
+        ) : null}
+        {card.video_url ? (
+          <View style={styles.play}>
+            <Ionicons name="play" size={14} color="#fff" />
+          </View>
+        ) : card.event ? (
+          <View style={styles.action}>
+            <Text style={styles.actionText}>{t('explore.seeRegatta')}</Text>
+            <Ionicons name="arrow-forward" size={14} color="#fff" />
+          </View>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  newsLink: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing.xs },
+  newsText: { color: colors.text, fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
+  card: {
+    height: 104,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(120,160,230,0.35)',
+    overflow: 'hidden',
+    backgroundColor: colors.surface,
+    justifyContent: 'center',
+  },
+  // Oscurece la mitad izquierda para que el texto se lea sobre la foto.
+  shade: { position: 'absolute', top: 0, bottom: 0, left: 0, right: '40%', backgroundColor: 'rgba(5,11,24,0.72)' },
+  body: { paddingHorizontal: spacing.lg, gap: 2, maxWidth: '68%' },
+  label: { color: '#c9d6ee', fontSize: 11, fontWeight: '600' },
+  title: { color: '#fff', fontFamily: fonts.heading, fontSize: 17, lineHeight: 20, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 6 },
+  subtitle: { color: '#d5deef', fontSize: 12 },
+  play: {
+    marginTop: spacing.xs,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1.5,
+    borderColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingLeft: 2,
+  },
+  action: { marginTop: spacing.xs, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  actionText: { color: '#fff', fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' },
+});

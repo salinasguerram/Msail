@@ -261,3 +261,42 @@ class PanelLoadingTests(TestCase):
         article("futura", hours_ago=-10)
         article("borrador", is_published=False)
         self.assertContains(self.client.get(reverse("admin:index")), "1 programadas · 1 borradores")
+
+
+class HomeCardTests(APITestCase):
+    """Tarjetas destacadas del inicio: las dos primeras visibles, con foto o miniatura del video y la regata."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from datetime import date
+
+        from apps.events.models import Event, EventType
+        from apps.geo.models import Country
+        from apps.news.models import HomeCard
+
+        call_command("seed_base", stdout=StringIO())
+        es = Country.objects.get(iso_code="ES")
+        cls.event = Event.objects.create(name="Copa del Rey", slug="copa", start_date=date(2027, 7, 30), event_type=EventType.INSHORE, country=es)
+        HomeCard.objects.create(label="Crucero", title="Cruzando el Atlántico", video_url="https://youtu.be/abcdefghijk", order=1)
+        HomeCard.objects.create(label="Regatas", title="Copa del Rey", event=cls.event, order=2)
+        HomeCard.objects.create(label="Oculta", title="No se ve", link_url="https://example.com", is_active=False, order=0)
+        HomeCard.objects.create(label="Tercera", title="Sobra", link_url="https://example.com", order=3)
+
+    def test_two_first_visible_cards_in_order(self):
+        data = self.client.get("/api/news/home-cards/").data
+        self.assertEqual([c["label"] for c in data], ["Crucero", "Regatas"])
+        self.assertEqual(data[0]["image"], "https://img.youtube.com/vi/abcdefghijk/hqdefault.jpg")
+        self.assertEqual(data[1]["event"], {"slug": "copa", "name": "Copa del Rey"})
+
+    def test_hidden_event_is_not_linked(self):
+        self.event.is_published = False
+        self.event.save()
+        self.assertIsNone(self.client.get("/api/news/home-cards/").data[1]["event"])
+
+    def test_needs_something_to_open(self):
+        from django.core.exceptions import ValidationError
+
+        from apps.news.models import HomeCard
+
+        with self.assertRaises(ValidationError):
+            HomeCard(label="Crucero", title="Sin nada").clean()

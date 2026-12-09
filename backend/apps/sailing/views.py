@@ -1,7 +1,11 @@
 """Catálogos de solo lectura que usa la app para los selectores (clases, países, clubes)."""
 
+from datetime import date
+
 from django.db.models import Q
+from django.db.models.functions import Coalesce
 from rest_framework import generics, permissions, serializers
+from rest_framework.pagination import PageNumberPagination
 
 from apps.geo.models import Country, Region
 
@@ -46,18 +50,50 @@ class BoatClassListView(generics.ListAPIView):
     pagination_class = None
 
 
+def parse_day(value, name):
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        raise serializers.ValidationError({name: ["Fecha AAAA-MM-DD."]}) from None
+
+
 class CountryListView(generics.ListAPIView):
-    queryset = Country.objects.all()
+    """Filtro: ?events_from=AAAA-MM-DD&events_to=AAAA-MM-DD  solo los países con regatas en esas fechas (Eventos → Países)."""
+
     serializer_class = CountrySerializer
     permission_classes = [permissions.AllowAny]
     pagination_class = None
 
+    def get_queryset(self):
+        queryset = Country.objects.all()
+        params = self.request.query_params
+        start, end = params.get("events_from", "").strip(), params.get("events_to", "").strip()
+        if start or end:
+            from apps.events.models import Event  # sailing no depende de events salvo para este filtro
+
+            events = Event.objects.filter(is_published=True, is_demo=False).annotate(ends_on=Coalesce("end_date", "start_date"))
+            if start:
+                events = events.filter(ends_on__gte=parse_day(start, "events_from"))
+            if end:
+                events = events.filter(start_date__lte=parse_day(end, "events_to"))
+            queryset = queryset.filter(pk__in=events.values("country_id"))
+        return queryset
+
+
+class ClubPagination(PageNumberPagination):
+    """20 por página; la lista de Eventos → Clubes pide todos los de un país de una vez (?page_size=200)."""
+
+    page_size = 20
+    page_size_query_param = "page_size"
+    max_page_size = 200
+
 
 class ClubListView(generics.ListAPIView):
-    """Filtros: ?search=texto&country=ES"""
+    """Filtros: ?search=texto&country=ES  (?page_size= hasta 200)"""
 
     serializer_class = ClubSerializer
     permission_classes = [permissions.AllowAny]
+    pagination_class = ClubPagination
 
     def get_queryset(self):
         queryset = Club.objects.select_related("country")

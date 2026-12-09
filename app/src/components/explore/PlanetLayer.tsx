@@ -11,10 +11,10 @@ import { usePageZoomToGlobe } from '@/components/globe/usePageZoomToGlobe';
 import { usePlanetFocuses } from './planetFocus';
 import { useNavBarHeight } from './navBar';
 import { LayerChips, usePlanet, WindButton, WindControls, ZonePanel, type Planet } from '@/components/globe/PlanetExplorer';
+import { FeaturedCards, NewsLink } from '@/components/explore/FeaturedCards';
 import { HubLinks } from '@/components/explore/HubLinks';
 import { MapSearch } from '@/components/explore/MapSearch';
 import { NotificationBell } from '@/components/NotificationBell';
-import { RegattaOfWeek } from '@/components/RegattaOfWeek';
 import { TodayFeed, useTodayFeed, type FeedItem } from '@/components/TodayFeed';
 import { WeatherCard, WeatherChip } from '@/components/WeatherChip';
 import { onHomeReset } from '@/components/HomeLogo';
@@ -163,7 +163,6 @@ export function PlanetLayer() {
       ) : (
         <CompactOverlay
           planet={planet}
-          feed={feed}
           onTop={measure('top')}
           onBottom={measure('bottom')}
           top={top}
@@ -188,8 +187,9 @@ function useExplorePlanet() {
 }
 
 /**
- * Celular (y web angosta), como el boceto de Miguel: arriba la marca (con MSailing y la campanita), la regata de la
- * semana y el clima de hoy; en el medio el planeta; abajo las capas o la zona elegida.
+ * Celular (y web angosta), como la maqueta de Miguel: arriba la marca (con MSailing y la campanita), los accesos
+ * Navegación · Sailor Chat · Ofertas, el buscador del planeta, «Ver noticias» y las dos tarjetas destacadas; en el
+ * medio el planeta; abajo las capas y el clima de hoy (o, si se tocó el planeta, la zona elegida).
  *
  * Cada bloque va en su propia caja fija (arriba, abajo y los botones del viento) y nada cubre el hueco del planeta:
  * en el celular, una capa a pantalla completa encima del planeta (aunque deje pasar los toques) a veces se quedaba
@@ -197,7 +197,6 @@ function useExplorePlanet() {
  */
 function CompactOverlay({
   planet,
-  feed,
   onTop,
   onBottom,
   top,
@@ -205,7 +204,6 @@ function CompactOverlay({
   height,
 }: {
   planet: Planet;
-  feed: FeedItem[] | null;
   onTop: (e: LayoutChangeEvent) => void;
   onBottom: (e: LayoutChangeEvent) => void;
   /** Alto de los bloques de arriba y de abajo (medidos o estimados): los botones del viento van entre ellos. */
@@ -213,7 +211,6 @@ function CompactOverlay({
   bottom: number;
   height: number;
 }) {
-  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   return (
     <>
@@ -235,8 +232,8 @@ function CompactOverlay({
         </View>
         <HubLinks />
         <MapSearch planet={planet} />
-        <RegattaOfWeek news={feed} />
-        <WeatherCard fallback={planet.home} />
+        <NewsLink />
+        <FeaturedCards />
       </View>
 
       {/* Viento: el botón arriba a la derecha del planeta y sus controles abajo. */}
@@ -253,7 +250,7 @@ function CompactOverlay({
         ) : (
           <>
             <LayerChips planet={planet} oneLine />
-            <Text style={[styles.hint, styles.shadow]}>{t('planet.hint')}</Text>
+            <WeatherCard fallback={planet.home} />
           </>
         )}
       </View>
@@ -301,6 +298,7 @@ function WideOverlay({
       <View style={styles.sidebar} onLayout={onSidebar}>
         <HubLinks />
         <MapSearch planet={planet} />
+        <NewsLink />
         <Text style={[styles.wideTitle, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.12) }]}>
           {t('explore.heroTitle')} {t('explore.heroAccent')}
         </Text>
@@ -346,8 +344,10 @@ function WideOverlay({
           <View style={styles.cardsWeather}>
             <WeatherChip fallback={planet.home} windOn={planet.wind.on} onToggleWind={planet.wind.toggle} />
           </View>
-          <FadeIn delay={500}>
-            <TodayFeed items={feed.slice(0, feedCount)} onLocate={onLocate} canLocate={canLocate} layout="column" />
+          <FadeIn delay={500} gap={spacing.lg}>
+            <FeaturedCards />
+            {/* Las tarjetas destacadas ocupan el lugar de una noticia. */}
+            <TodayFeed items={feed.slice(0, Math.max(1, feedCount - 1))} onLocate={onLocate} canLocate={canLocate} layout="column" />
           </FadeIn>
         </View>
       )}
