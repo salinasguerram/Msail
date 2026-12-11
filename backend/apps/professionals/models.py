@@ -11,15 +11,16 @@ from apps.geo.models import Located, TranslatedName
 DEFAULT_SPECIALTIES = [
     ("sailmaking", "Velería", "Sailmaking", "flag-outline"),
     ("rigging", "Rigging / jarcia", "Rigging", "git-network-outline"),
-    ("mechanics", "Mecánica", "Engine mechanics", "cog-outline"),
+    ("mechanics", "Mecánica naval", "Marine mechanics", "cog-outline"),
     ("composites", "Fibra y composites", "Fibreglass & composites", "layers-outline"),
     ("electronics", "Electrónica y electricidad", "Electronics & electrical", "flash-outline"),
     ("boatyard", "Astillero / refit", "Boatyard & refit", "construct-outline"),
     ("canvas", "Tapicería y lonas", "Canvas & upholstery", "cut-outline"),
-    ("coaching", "Entrenador / coach", "Coaching", "school-outline"),
+    ("coaching", "Profesores de vela", "Sailing instructors", "school-outline"),
     ("delivery", "Patrón / traslados", "Delivery skipper", "navigate-outline"),
-    ("surveying", "Peritaje / surveyor", "Marine surveying", "clipboard-outline"),
+    ("surveying", "Inspección precompra", "Pre-purchase survey", "clipboard-outline"),
     ("diving", "Buzo / limpieza de casco", "Diving & hull cleaning", "water-outline"),
+    ("winter-storage", "Guardería de invierno", "Winter storage", "snow-outline"),
 ]
 
 

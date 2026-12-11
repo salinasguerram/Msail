@@ -12,11 +12,9 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 export const CATEGORY_ICONS: Record<StoreCategory, IconName> = {
   sails: 'boat-outline',
   rigging: 'git-network-outline',
-  hardware: 'hardware-chip-outline',
-  apparel: 'shirt-outline',
-  electronics: 'compass-outline',
-  safety: 'medkit-outline',
-  spares: 'construct-outline',
+  instruments: 'compass-outline',
+  sportswear: 'body-outline',
+  sailing_wear: 'shirt-outline',
   other: 'cube-outline',
 };
 

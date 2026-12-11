@@ -98,13 +98,13 @@ class Seller(models.Model):
 
 
 class Category(models.TextChoices):
-    APPAREL = "apparel", _("Indumentaria")
+    """Las de la maqueta de Tienda de Miguel, más «Otros» para lo que no entra en ninguna."""
+
     SAILS = "sails", _("Velas")
-    RIGGING = "rigging", _("Cabos y rigging")
-    HARDWARE = "hardware", _("Herrajes")
-    ELECTRONICS = "electronics", _("Electrónica")
-    SAFETY = "safety", _("Seguridad")
-    SPARES = "spares", _("Repuestos")
+    RIGGING = "rigging", _("Piezas de rigging")
+    INSTRUMENTS = "instruments", _("Instrumentos")
+    SPORTSWEAR = "sportswear", _("Ropa deportiva")
+    SAILING_WEAR = "sailing_wear", _("Ropa náutica")
     OTHER = "other", _("Otros")
 
 

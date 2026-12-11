@@ -33,11 +33,9 @@ const SECTION_SIZE = 2;
 const CATEGORY_KEYS = {
   sails: 'store.categories.sails',
   rigging: 'store.categories.rigging',
-  hardware: 'store.categories.hardware',
-  apparel: 'store.categories.apparel',
-  electronics: 'store.categories.electronics',
-  safety: 'store.categories.safety',
-  spares: 'store.categories.spares',
+  instruments: 'store.categories.instruments',
+  sportswear: 'store.categories.sportswear',
+  sailing_wear: 'store.categories.sailing_wear',
   other: 'store.categories.other',
 } as const;
 

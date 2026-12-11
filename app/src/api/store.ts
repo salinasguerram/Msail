@@ -1,8 +1,8 @@
 import { api } from '@/api/client';
 import { toFormData, type PickedImage } from '@/api/photos';
 
-export type StoreCategory = 'apparel' | 'sails' | 'rigging' | 'hardware' | 'electronics' | 'safety' | 'spares' | 'other';
-export const STORE_CATEGORIES: StoreCategory[] = ['sails', 'rigging', 'hardware', 'apparel', 'electronics', 'safety', 'spares', 'other'];
+export type StoreCategory = 'sails' | 'rigging' | 'instruments' | 'sportswear' | 'sailing_wear' | 'other';
+export const STORE_CATEGORIES: StoreCategory[] = ['sails', 'rigging', 'instruments', 'sportswear', 'sailing_wear', 'other'];
 
 export type SellerStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
 export type ShippingKind = 'shipping' | 'pickup';

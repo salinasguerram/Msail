@@ -50,7 +50,7 @@ class StoreBase(APITestCase):
         self.ship = ShippingOption.objects.create(seller=self.seller, name="Envío", price=Decimal("10"))
         self.product = Product.objects.create(seller=self.seller, title="Vela ILCA", category="sails", price=Decimal("100"), stock=3)
         self.product.boat_classes.set([self.ilca])
-        self.universal = Product.objects.create(seller=self.seller, title="Guantes", category="apparel", price=Decimal("20"))
+        self.universal = Product.objects.create(seller=self.seller, title="Guantes", category="sportswear", price=Decimal("20"))
 
 
 class CatalogTests(StoreBase):
@@ -72,7 +72,7 @@ class CatalogTests(StoreBase):
         titles = {p["title"] for p in self.client.get("/api/store/products/?class=ilca-7").data["results"]}
         self.assertEqual(titles, {"Vela ILCA", "Guantes"})
         self.assertEqual(len(self.client.get("/api/store/products/?q=vela").data["results"]), 1)
-        self.assertEqual(len(self.client.get("/api/store/products/?category=apparel").data["results"]), 1)
+        self.assertEqual(len(self.client.get("/api/store/products/?category=sportswear").data["results"]), 1)
 
     def test_country_filter_and_options(self):
         other = Seller.objects.create(
@@ -310,7 +310,7 @@ class SellerTests(StoreBase):
         self.client.force_authenticate(self.owner)
         response = self.client.post(
             "/api/store/seller/products/",
-            {"title": "Botavara", "category": "spares", "price": "150", "boat_classes": ["optimist"]},
+            {"title": "Botavara", "category": "other", "price": "150", "boat_classes": ["optimist"]},
             format="json",
         )
         self.assertEqual(response.status_code, 201, response.data)

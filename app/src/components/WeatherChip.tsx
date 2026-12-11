@@ -38,7 +38,8 @@ const compass = (degrees: number, language: string) => COMPASS[language.startsWi
 const openForecast = () => router.navigate({ pathname: '/weather', params: { place: 'here' } });
 
 /**
- * "Clima de hoy" (celular, como el boceto de Miguel): ícono, lugar, temperatura, viento con dirección y rachas.
+ * "Meteorología en <zona>" con el país abajo (celular, como la maqueta de Miguel): ícono, lugar, temperatura, viento
+ * con dirección y rachas.
  * Al tocarla abre Clima con el pronóstico de tu ubicación.
  */
 export function WeatherCard({ fallback }: { fallback: Coords }) {
@@ -51,21 +52,25 @@ export function WeatherCard({ fallback }: { fallback: Coords }) {
   const wind = now?.wind_kn ?? today?.wind_kn ?? null;
   const direction = now?.wind_direction ?? today?.wind_direction ?? null;
   const gusts = now?.gusts_kn ?? today?.gusts_kn ?? null;
-  // Zona de referencia más cercana (ej. "Río de la Plata"); si no hay, "Tu ubicación".
-  const place = forecast.place.subtitle.split(' · ')[0] || t('weather.here');
+  // Zona de referencia más cercana y su país (ej. "Río de la Plata · Argentina"); si no hay, "Tu ubicación".
+  const [zone, country] = forecast.place.subtitle.split(' · ');
+  const place = zone || t('weather.here');
+  const title = t('explore.weatherIn', { place });
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${t('explore.weatherToday')}, ${place}: ${Math.round(temp)}°. ${t('explore.weatherNowHint')}`}
+      accessibilityLabel={`${title}${country ? `, ${country}` : ''}: ${Math.round(temp)}°. ${t('explore.weatherNowHint')}`}
       onPress={openForecast}
       style={({ pressed }) => [styles.card, pressed && { borderColor: colors.primary }]}
     >
       <Ionicons name={weatherIcon(now?.weather_code ?? today?.weather_code, now?.is_day === 0)} size={34} color={colors.text} />
       <View style={styles.cardDivider} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={styles.cardTitle}>{t('explore.weatherToday')}</Text>
+        <Text style={styles.cardTitle} numberOfLines={2}>
+          {title}
+        </Text>
         <Text style={styles.cardPlace} numberOfLines={1}>
-          {place}
+          {country || t('explore.weatherToday')}
         </Text>
       </View>
       <View style={styles.cardDivider} />

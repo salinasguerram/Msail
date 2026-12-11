@@ -44,9 +44,9 @@ SHOPS = [
         [
             ("Kit de rigging J/70", "rigging", "210", 5, ["j70"], "Drizas y escotas de Dyneema a medida de la clase."),
             ("Cabo Dyneema 4 mm × 10 m", "rigging", "38", 40, [], "Para drizas, cunningham y controles. Muy bajo estiramiento."),
-            ("Motón de 40 mm con rodamientos", "hardware", "54", 25, [], "Carga de trabajo de 400 kg. Compatible con grilletes blandos."),
-            ("Stick extensible ILCA", "spares", "120", 8, ["ilca-7", "ilca-6"], "Carbono, de 90 a 120 cm, con unión universal."),
-            ("Pala de timón Optimist", "spares", "260", 2, ["optimist"], "Fibra de vidrio laminada, medida oficial."),
+            ("Motón de 40 mm con rodamientos", "rigging", "54", 25, [], "Carga de trabajo de 400 kg. Compatible con grilletes blandos."),
+            ("Stick extensible ILCA", "other", "120", 8, ["ilca-7", "ilca-6"], "Carbono, de 90 a 120 cm, con unión universal."),
+            ("Pala de timón Optimist", "other", "260", 2, ["optimist"], "Fibra de vidrio laminada, medida oficial."),
         ],
     ),
     (
@@ -56,10 +56,10 @@ SHOPS = [
         "Indumentaria técnica y seguridad para navegar.",
         [("shipping", "Envío a Sudamérica", "25", "5 a 10 días hábiles")],
         [
-            ("Chaleco salvavidas de regata", "safety", "95", 15, [], "Flotabilidad 50 N, bajo perfil, homologado ISO 12402-5."),
-            ("Guantes de vela (dedos cortos)", "apparel", "35", 30, [], "Palma reforzada con Amara, secado rápido."),
-            ("Botas de navegación", "apparel", "89", 12, [], "Suela antideslizante y caña alta de neoprene."),
-            ("Compás táctico digital", "electronics", "349", 3, [], "Rumbo, bordadas y cuenta regresiva de largada."),
+            ("Chaleco salvavidas de regata", "other", "95", 15, [], "Flotabilidad 50 N, bajo perfil, homologado ISO 12402-5."),
+            ("Guantes de vela (dedos cortos)", "sportswear", "35", 30, [], "Palma reforzada con Amara, secado rápido."),
+            ("Botas de navegación", "sportswear", "89", 12, [], "Suela antideslizante y caña alta de neoprene."),
+            ("Compás táctico digital", "instruments", "349", 3, [], "Rumbo, bordadas y cuenta regresiva de largada."),
             ("Bolso estanco 60 L", "other", "49", 20, [], "Cierre enrollable, con correas de mochila."),
         ],
     ),
