@@ -145,7 +145,9 @@ export function PlanetLayer() {
           field={field}
           onTap={planet.onTap}
           onCountry={planet.onCountry}
-          style={{ position: 'absolute', left: 0, top: 0, width: screen.w, height: screen.h }}
+          // Ocupa siempre toda la capa: el tamaño de la ventana que da React Native Web (visualViewport) a veces llega
+          // más chico que la pantalla real y el planeta quedaba cortado, con una franja del fondo a la derecha y abajo.
+          style={StyleSheet.absoluteFill}
           accessibilityLabel={t('planet.label')}
         />
       ) : null}
