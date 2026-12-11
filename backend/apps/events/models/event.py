@@ -107,6 +107,9 @@ class Event(Located):
         _("foto de portada"), upload_to="events/", blank=True, help_text=_("La foto grande de la tarjeta en Eventos. Vacía: la primera de la galería.")
     )
     cover_thumb = models.ImageField(upload_to="events/thumbs/", blank=True, editable=False)
+    cover_credit = models.CharField(
+        _("crédito de la portada"), max_length=160, blank=True, help_text=_("Autor y licencia. Ej: Foto: Dicklyon · CC BY-SA 4.0")
+    )
 
     description = models.TextField(_("descripción"), blank=True)
     website = models.URLField(_("sitio oficial"), blank=True)

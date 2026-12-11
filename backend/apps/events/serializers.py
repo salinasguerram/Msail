@@ -24,11 +24,14 @@ class EventListSerializer(serializers.ModelSerializer):
     live_tracking = serializers.URLField(read_only=True)
     # Foto de la tarjeta: la portada cargada o, si no hay, la primera foto de la galería.
     cover = serializers.SerializerMethodField()
+    # Autor y licencia de esa foto (la de la portada o la de la galería).
+    cover_credit = serializers.SerializerMethodField()
 
     class Meta:
         model = Event
         fields = [
             "cover",
+            "cover_credit",
             "id",
             "slug",
             "name",
@@ -58,6 +61,12 @@ class EventListSerializer(serializers.ModelSerializer):
             return absolute(request, event.cover_thumb or event.cover)
         photo = next((m for m in event.media.all() if m.image), None) if hasattr(event, "media") else None
         return absolute(request, photo.thumbnail or photo.image) if photo else None
+
+    def get_cover_credit(self, event):
+        if event.cover:
+            return event.cover_credit
+        photo = next((m for m in event.media.all() if m.image), None) if hasattr(event, "media") else None
+        return photo.credit if photo else ""
 
 
 class EventCategorySerializer(serializers.ModelSerializer):

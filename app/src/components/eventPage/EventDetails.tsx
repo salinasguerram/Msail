@@ -175,11 +175,13 @@ export function EventCategories({ event }: EventProp) {
 /** «Sobre la regata»: la descripción que cargó el equipo. */
 export function EventAbout({ event }: EventProp) {
   const { t } = useTranslation();
-  if (!event.description) return null;
+  if (!event.description && !event.cover_credit) return null;
   return (
     <Card>
       <Text style={typography.label}>{t('event.about')}</Text>
-      <Text style={typography.body}>{event.description}</Text>
+      {event.description ? <Text style={typography.body}>{event.description}</Text> : null}
+      {/* Las fotos con licencia libre (Wikimedia Commons) piden citar autor y licencia. */}
+      {event.cover_credit ? <Text style={typography.caption}>{event.cover_credit}</Text> : null}
     </Card>
   );
 }

@@ -27,6 +27,8 @@ export type EventSummary = {
   boat_classes: string[];
   /** Foto de la tarjeta (portada o primera de la galería). */
   cover: string | null;
+  /** Autor y licencia de esa foto (ej. "Foto: Dicklyon · CC BY-SA 4.0"). */
+  cover_credit: string;
   /** Transmisión en YouTube: viene mientras el equipo la tenga cargada en el panel. */
   live_stream: string | null;
   /** Seguimiento de la flota (YB Races, Vakaros...): viene mientras el equipo lo tenga cargado en el panel. */

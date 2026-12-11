@@ -96,6 +96,11 @@ export function HeroEvent({ event }: { event: EventSummary }) {
         </View>
       )}
       <View style={styles.heroShade} />
+      {event.cover && event.cover_credit ? (
+        <Text style={styles.heroCredit} numberOfLines={1}>
+          {event.cover_credit}
+        </Text>
+      ) : null}
       <View style={styles.heroBody}>
         {event.live_stream || event.live_tracking || live ? (
           <View style={styles.heroBadges}>
@@ -216,6 +221,16 @@ const styles = StyleSheet.create({
   },
   heroShade: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(5,11,24,0.35)' },
   heroBody: { padding: spacing.lg, gap: spacing.sm },
+  heroCredit: {
+    position: 'absolute',
+    top: spacing.sm,
+    right: spacing.md,
+    maxWidth: '70%',
+    color: 'rgba(255,255,255,0.8)',
+    fontSize: 10,
+    textShadowColor: 'rgba(0,0,0,0.7)',
+    textShadowRadius: 4,
+  },
   heroBadges: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: spacing.xs },
   heroTitleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   heroAccent: { width: 4, height: 26, borderRadius: 2, backgroundColor: '#2fd4e0', transform: [{ skewX: '-15deg' }] },

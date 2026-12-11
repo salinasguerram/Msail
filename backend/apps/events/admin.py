@@ -211,7 +211,7 @@ class EventAdmin(ModelAdmin):
         ("Organización", {"fields": ("organizer_club", "organizer_name", "boat_classes")}),
         ("Servicios", {"fields": ("professionals",), "description": "Profesionales que se muestran en la página de la regata."}),
         ("Inscripción", {"fields": ("entry_url", "entry_deadline")}),
-        ("Información", {"fields": ("cover", "description", "website", "live_stream_url", "live_tracking_url")}),
+        ("Información", {"fields": ("cover", "cover_credit", "description", "website", "live_stream_url", "live_tracking_url")}),
         ("Resultados", {"fields": ("results_url", "results_partial")}),
         (
             "Destacada",
