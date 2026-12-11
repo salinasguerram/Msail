@@ -504,13 +504,18 @@ export function globeHtml({
   // por detrás del contenido, pero el planeta arranca del tamaño del hueco que queda libre).
   var free = null;
 
+  // Tamaño real del marco. En algunos navegadores (Safari del iPhone) window.innerWidth del iframe puede quedar con
+  // el ancho inicial (300 px) y el lienzo quedaba más angosto que la pantalla, con el planeta corrido a la izquierda.
+  function viewW() { return Math.max(1, document.documentElement.clientWidth || window.innerWidth); }
+  function viewH() { return Math.max(1, document.documentElement.clientHeight || window.innerHeight); }
+
   // Distancia de la cámara para que el planeta ocupe casi todo el espacio libre.
   function fillAltitude() {
     var fov = (globe.camera().fov || 50) * Math.PI / 180;
     var halfHeight = Math.tan(fov / 2);
-    var canvasHeight = Math.max(1, window.innerHeight);
+    var canvasHeight = viewH();
     // En el celular el tamaño viene aparte (sale del ancho, no del hueco libre).
-    var w = free ? free.size || free.w : window.innerWidth;
+    var w = free ? free.size || free.w : viewW();
     var h = free ? free.size || free.h : canvasHeight;
     // Radio en pantalla = tan(ángulo) / halfHeight * alto/2  →  se busca que sea el 47 % del lado más corto.
     var target = (0.94 * Math.min(w, h) / canvasHeight) * halfHeight;
@@ -522,7 +527,7 @@ export function globeHtml({
   var offset = { x: 0, y: 0 };
   var offsetAnim = null;
   function applyOffset() {
-    var w = window.innerWidth, h = window.innerHeight, cam = globe.camera();
+    var w = viewW(), h = viewH(), cam = globe.camera();
     if (offset.x || offset.y) cam.setViewOffset(w, h, -offset.x, -offset.y, w, h);
     else cam.clearViewOffset();
     cam.updateProjectionMatrix();
@@ -546,7 +551,7 @@ export function globeHtml({
   // Vista de un lugar (Clima, Servicios): si cambia el tamaño o el hueco, se queda en ese lugar y a esa altura.
   var placeView = null;
   function fit(ms) {
-    globe.width(window.innerWidth).height(window.innerHeight);
+    globe.width(viewW()).height(viewH());
     applyOffset();
     if (placeView) {
       globe.pointOfView(placeView, ms || 0);
@@ -556,6 +561,16 @@ export function globeHtml({
     }
   }
   window.addEventListener('resize', function () { fit(0); });
+  // Además del evento resize (que no siempre llega dentro de un iframe), se mira el tamaño del marco directamente.
+  var lastSize = '';
+  function refit() {
+    var size = viewW() + 'x' + viewH();
+    if (size === lastSize) return;
+    lastSize = size;
+    fit(0);
+  }
+  if (window.ResizeObserver) new ResizeObserver(refit).observe(document.documentElement);
+  window.addEventListener('load', refit);
   globe.pointOfView({ lat: 20, lng: -30, altitude: 2.3 });
   fit();
 
@@ -629,8 +644,8 @@ export function globeHtml({
   function labelSpot(name, groups, pov) {
     if (!labelSpots.length) return null;
     var w = Math.max(80, name.length * 13 + 36), h = 34; // tamaño aproximado de la etiqueta en pantalla
-    var cx = window.innerWidth / 2 + offset.x, cy = window.innerHeight / 2 + offset.y;
-    var fw = free ? free.w : window.innerWidth, fh = free ? free.h : window.innerHeight;
+    var cx = viewW() / 2 + offset.x, cy = viewH() / 2 + offset.y;
+    var fw = free ? free.w : viewW(), fh = free ? free.h : viewH();
     var area = { l: cx - fw / 2 + 10, r: cx + fw / 2 - 10, t: cy - fh / 2 + 10, b: cy + fh / 2 - 10 };
     // Cajas de los pines en pantalla (el pin sale hacia arriba; con nombre, también a la derecha).
     var names = document.body.classList.contains('near');
