@@ -16,6 +16,10 @@ export function Globe({ points, layers, selected, wind, home, focus, reset, view
   const iframe = useRef<HTMLIFrameElement | null>(null);
   // Sube cada vez que la página avisa que está lista (también después de recargarse): ahí se le manda todo.
   const [ready, setReady] = useState(0);
+  // Cuánto hay que agrandar el iframe para que lo dibujado cubra su marco. Normalmente 1. En el modo celular de las
+  // DevTools de Chrome/Brave, con una densidad de píxeles distinta de la de la pantalla, el navegador le da a la página
+  // del planeta un tamaño más chico que el del iframe (ej. 343 px en uno de 392) y quedaba una franja vacía.
+  const [stretch, setStretch] = useState({ w: 1, h: 1 });
   const html = useMemo(() => globeHtml({ background: colors.background, language: i18n.language, satellite: SATELLITE, assets: GLOBE_ASSETS }), [i18n.language]);
   const callbacks = useRef({ onTap, onCountry });
   useEffect(() => {
@@ -34,6 +38,20 @@ export function Globe({ points, layers, selected, wind, home, focus, reset, view
       if (msg.type === 'ready') setReady((n) => n + 1);
       else if (msg.type === 'tap') callbacks.current.onTap({ lat: msg.lat, lng: msg.lng, pointId: msg.pointId });
       else if (msg.type === 'country') callbacks.current.onCountry?.({ name: msg.name, iso: msg.iso });
+      else if (msg.type === 'viewport') {
+        // Se compara con el marco que contiene al iframe (el iframe es lo que se agranda).
+        const rect = iframe.current?.parentElement?.getBoundingClientRect();
+        if (!rect || msg.w < 1 || msg.h < 1) return;
+        // Proporción entre el marco y lo que mide la página; solo se corrige si difiere más de un 2 %.
+        const ratio = (box: number, inner: number) => {
+          const r = box / inner;
+          return Math.abs(r - 1) > 0.02 ? r : 1;
+        };
+        setStretch((current) => {
+          const next = { w: Math.round(current.w * ratio(rect.width, msg.w) * 1000) / 1000, h: Math.round(current.h * ratio(rect.height, msg.h) * 1000) / 1000 };
+          return next.w === current.w && next.h === current.h ? current : next;
+        });
+      }
     }
     window.addEventListener('message', listen);
     return () => window.removeEventListener('message', listen);
@@ -134,7 +152,7 @@ export function Globe({ points, layers, selected, wind, home, focus, reset, view
   }, [ready]);
 
   return (
-    <View style={style} accessibilityLabel={accessibilityLabel}>
+    <View style={[style, { overflow: 'hidden' }]} accessibilityLabel={accessibilityLabel}>
       {createElement('iframe', {
         key: i18n.language,
         ref: iframe,
@@ -142,7 +160,7 @@ export function Globe({ points, layers, selected, wind, home, focus, reset, view
         title: accessibilityLabel,
         // allow-scripts sin allow-same-origin: el planeta no puede leer nada de la app.
         sandbox: 'allow-scripts',
-        style: { border: 0, width: '100%', height: '100%', display: 'block', background: colors.background },
+        style: { border: 0, width: `${stretch.w * 100}%`, height: `${stretch.h * 100}%`, display: 'block', background: colors.background },
       })}
     </View>
   );

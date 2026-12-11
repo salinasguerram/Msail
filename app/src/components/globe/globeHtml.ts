@@ -568,6 +568,7 @@ export function globeHtml({
     if (size === lastSize) return;
     lastSize = size;
     fit(0);
+    send({ type: 'viewport', w: viewW(), h: viewH() });
   }
   if (window.ResizeObserver) new ResizeObserver(refit).observe(document.documentElement);
   window.addEventListener('load', refit);

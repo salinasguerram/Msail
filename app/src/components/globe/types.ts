@@ -73,4 +73,6 @@ export type FromGlobe =
   | { type: 'ready' }
   | ({ type: 'tap' } & GlobeTap)
   | { type: 'country'; name: string | null; iso: string | null }
-  | { type: 'error'; message: string };
+  | { type: 'error'; message: string }
+  // Tamaño que el navegador le da a la página del planeta (para detectar si no coincide con su marco).
+  | { type: 'viewport'; w: number; h: number };
