@@ -95,7 +95,116 @@ BOAT_CLASSES = [
     ("AC75", BoatCategory.FOILING, False, 8),
     ("iQFOiL", BoatCategory.BOARD, True, 1),
     ("Formula Kite", BoatCategory.BOARD, True, 1),
+    # ---- Ampliación de diciembre de 2026: el resto de las clases de World Sailing (lista de clases reconocidas
+    # por World Sailing en Wikipedia, sin los veleros a radiocontrol), más las que pidió Miguel y no están en esa lista
+    # (J/105, Cape 31, Pirata y 11 Metre, cada una con su asociación de clase). Tripulantes solo cuando es fijo.
+    # Dinghies (orza)
+    ("505", BoatCategory.DINGHY, False, 2),
+    ("Cadet", BoatCategory.DINGHY, False, 2),
+    ("Enterprise", BoatCategory.DINGHY, False, 2),
+    ("Fireball", BoatCategory.DINGHY, False, 2),
+    ("Flying Dutchman", BoatCategory.DINGHY, False, 2),
+    ("GP14", BoatCategory.DINGHY, False, 2),
+    ("International 14", BoatCategory.DINGHY, False, 2),
+    ("International FJ", BoatCategory.DINGHY, False, 2),
+    ("Lightning", BoatCategory.DINGHY, False, 3),
+    ("Mirror", BoatCategory.DINGHY, False, 2),
+    ("RS Aero", BoatCategory.DINGHY, False, 1),
+    ("RS Feva", BoatCategory.DINGHY, False, 2),
+    ("RS Tera", BoatCategory.DINGHY, False, 1),
+    ("Splash", BoatCategory.DINGHY, False, 1),
+    ("Sunfish", BoatCategory.DINGHY, False, 1),
+    ("Tasar", BoatCategory.DINGHY, False, 2),
+    ("Vaurien", BoatCategory.DINGHY, False, 2),
+    ("Contender", BoatCategory.DINGHY, False, 1),
+    ("Europe", BoatCategory.DINGHY, False, 1),
+    ("Musto Skiff", BoatCategory.DINGHY, False, 1),
+    ("O'pen Skiff", BoatCategory.DINGHY, False, 1),
+    ("OK Dinghy", BoatCategory.DINGHY, False, 1),
+    ("RS100", BoatCategory.DINGHY, False, 1),
+    ("Topper", BoatCategory.DINGHY, False, 1),
+    ("Zoom 8", BoatCategory.DINGHY, False, 1),
+    ("Pirata", BoatCategory.DINGHY, False, 2),
+    # Foils
+    ("Moth", BoatCategory.FOILING, False, 1),
+    # Quillas
+    ("2.4 Metre", BoatCategory.KEELBOAT, False, 1),
+    ("5.5 Metre", BoatCategory.KEELBOAT, False, 3),
+    ("6 Metre", BoatCategory.KEELBOAT, False, None),
+    ("8 Metre", BoatCategory.KEELBOAT, False, None),
+    ("11 Metre", BoatCategory.KEELBOAT, False, None),
+    ("12 Metre", BoatCategory.KEELBOAT, False, None),
+    ("FarEast 28R", BoatCategory.KEELBOAT, False, None),
+    ("Flying Fifteen", BoatCategory.KEELBOAT, False, 2),
+    ("Hansa 2.3", BoatCategory.KEELBOAT, False, 1),
+    ("Hansa 303", BoatCategory.KEELBOAT, False, None),
+    ("Hansa Liberty", BoatCategory.KEELBOAT, False, 1),
+    ("H-Boat", BoatCategory.KEELBOAT, False, 3),
+    ("J/22", BoatCategory.KEELBOAT, False, 3),
+    ("J/80", BoatCategory.KEELBOAT, False, None),
+    ("L 30", BoatCategory.KEELBOAT, False, None),
+    ("Melges 24", BoatCategory.KEELBOAT, False, None),
+    ("Melges 32", BoatCategory.KEELBOAT, False, None),
+    ("Micro", BoatCategory.KEELBOAT, False, None),
+    ("Platu 25", BoatCategory.KEELBOAT, False, None),
+    ("RC44", BoatCategory.KEELBOAT, False, None),
+    ("RS21", BoatCategory.KEELBOAT, False, None),
+    ("RS Venture Connect", BoatCategory.KEELBOAT, False, None),
+    ("SB20", BoatCategory.KEELBOAT, False, 3),
+    ("Shark 24", BoatCategory.KEELBOAT, False, None),
+    ("Soling", BoatCategory.KEELBOAT, False, 3),
+    ("Sonar", BoatCategory.KEELBOAT, False, None),
+    ("Tempest", BoatCategory.KEELBOAT, False, 2),
+    ("Viper 640", BoatCategory.KEELBOAT, False, None),
+    ("VX One", BoatCategory.KEELBOAT, False, None),
+    ("Yngling", BoatCategory.KEELBOAT, False, 3),
+    ("J/105", BoatCategory.KEELBOAT, False, None),
+    ("J/111", BoatCategory.KEELBOAT, False, None),
+    ("Cape 31", BoatCategory.KEELBOAT, False, None),
+    ("Farr 40", BoatCategory.KEELBOAT, False, None),
+    ("ClubSwan 50", BoatCategory.KEELBOAT, False, None),
+    ("Swan 45", BoatCategory.KEELBOAT, False, None),
+    ("Soto 40", BoatCategory.KEELBOAT, False, None),
+    ("X-41", BoatCategory.KEELBOAT, False, None),
+    # Oceánicos
+    ("Maxi", BoatCategory.OFFSHORE, False, None),
+    # Multicascos
+    ("A-Class", BoatCategory.MULTIHULL, False, 1),
+    ("Dart 18", BoatCategory.MULTIHULL, False, 2),
+    ("Formula 16", BoatCategory.MULTIHULL, False, 2),
+    ("Formula 18", BoatCategory.MULTIHULL, False, 2),
+    ("GC32", BoatCategory.MULTIHULL, False, None),
+    ("Hobie 14", BoatCategory.MULTIHULL, False, 1),
+    ("Hobie 17", BoatCategory.MULTIHULL, False, 1),
+    ("Hobie Dragoon", BoatCategory.MULTIHULL, False, 2),
+    ("Hobie Tiger", BoatCategory.MULTIHULL, False, 2),
+    ("Hobie Wildcat", BoatCategory.MULTIHULL, False, 2),
+    ("Nacra 15", BoatCategory.MULTIHULL, False, 2),
+    ("Nacra F18 Infusion", BoatCategory.MULTIHULL, False, 2),
+    ("Nacra 20 Carbon", BoatCategory.MULTIHULL, False, 2),
+    ("Topcat K1", BoatCategory.MULTIHULL, False, 1),
+    ("Tornado", BoatCategory.MULTIHULL, False, 2),
+    # Tablas: windsurf, wing y kite
+    ("Formula Experience", BoatCategory.BOARD, False, 1),
+    ("Formula Windsurfing", BoatCategory.BOARD, False, 1),
+    ("Funboard", BoatCategory.BOARD, False, 1),
+    ("Kona", BoatCategory.BOARD, False, 1),
+    ("Mistral One Design", BoatCategory.BOARD, False, 1),
+    ("Raceboard", BoatCategory.BOARD, False, 1),
+    ("RS:One", BoatCategory.BOARD, False, 1),
+    ("Techno 293", BoatCategory.BOARD, False, 1),
+    ("Techno WF130", BoatCategory.BOARD, False, 1),
+    ("X-15", BoatCategory.BOARD, False, 1),
+    ("IKA TwinTip Racing", BoatCategory.BOARD, False, 1),
+    ("IKA KiteFoil", BoatCategory.BOARD, False, 1),
 ]
+
+# Sitio de la asociación de clase, cuando se confirmó (las que pidió Miguel y no están en la lista de World Sailing).
+CLASS_WEBSITES = {
+    "j105": "https://j105.org",
+    "cape-31": "https://cape31class.com",
+    "11-metre": "https://sites.google.com/view/ica11metreod",
+}
 
 
 class Command(BaseCommand):
@@ -124,9 +233,13 @@ class Command(BaseCommand):
             )
 
         for name, category, is_olympic, crew_size in BOAT_CLASSES:
+            slug = slugify(name)
+            # El sitio solo se carga si está confirmado: no se pisa el que el equipo cargó en el panel.
+            extra = {"website": CLASS_WEBSITES[slug]} if slug in CLASS_WEBSITES else {}
             BoatClass.objects.update_or_create(
-                slug=slugify(name),
+                slug=slug,
                 defaults={
+                    **extra,
                     "name": name,
                     "category": category,
                     "is_olympic": is_olympic,

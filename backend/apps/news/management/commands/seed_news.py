@@ -115,6 +115,70 @@ ARTICLES = [
         "event": "rolex-fastnet-race-2027",
         "source": ("RORC", "https://www.rorc.org"),
     },
+    # ---- Diciembre de 2026: cuatro más para llegar a las 10 de la portada de noticias.
+    {
+        "title": "J/24: el Mundial 2027 será en Rochester, del 2 al 9 de octubre",
+        "summary": "La clase publicó su calendario 2027: Midwinter en Texas, Europeo en Atenas, Norteamericano en Oyster Bay "
+        "y Sudamericano en Montevideo.",
+        "body": (
+            "El Rochester Yacht Club, en el lago Ontario (Nueva York), organiza el Campeonato Mundial J/24 2027 del 2 al 9 de "
+            "octubre.\n\n"
+            "Antes, el calendario oficial de la clase tiene el Midwinter en el Houston Yacht Club (10 al 14 de marzo), el "
+            "Europeo en el Nautical Club of Kalamaki de Atenas (17 al 24 de abril), el Norteamericano en el Seawanhaka "
+            "Corinthian Yacht Club (20 al 23 de mayo) y la Kieler Woche (19 al 27 de junio).\n\n"
+            "El año cierra con el Sudamericano en el Yacht Club Uruguayo de Montevideo, del 17 al 21 de noviembre. Todas las "
+            "regatas ya están en el calendario de MSAIL."
+        ),
+        "hours_ago": 30,
+        "highlight": Highlight.WEEK,
+        "country": "US",
+        "classes": ["j24"],
+        "event": "campeonato-mundial-j24-2027",
+        "source": ("J/24 Class", "https://j24class.org/events/"),
+    },
+    {
+        "title": "Abren las inscripciones para la AEGEAN 600 2027",
+        "summary": "La séptima edición de la regata oceánica griega larga el domingo 4 de julio de 2027 desde el cabo Sunión.",
+        "body": (
+            "El Hellenic Offshore Racing Club (HORC) abrió las inscripciones para la séptima AEGEAN 600, que larga el domingo "
+            "4 de julio de 2027.\n\n"
+            "La regata recorre unas 600 millas entre las islas del mar Egeo, con largada y llegada frente al cabo Sunión. "
+            "La flota se reúne antes en Olympic Marine, en Lavrio."
+        ),
+        "hours_ago": 24 * 4,
+        "country": "GR",
+        "classes": [],
+        "event": "aegean-600-2027",
+        "source": ("Sail-World", "https://www.sail-world.com/news/297503/One-week-to-the-start-of-the-AEGEAN-600"),
+    },
+    {
+        "title": "BVI Spring Regatta 2027: aviso de regata publicado",
+        "summary": "La 54ª edición será del 29 de marzo al 4 de abril de 2027 en Nanny Cay (Tortola), con inscripciones abiertas.",
+        "body": (
+            "La BVI Spring Regatta & Sailing Festival publicó el aviso de regata de su 54ª edición y abrió las inscripciones.\n\n"
+            "El Sailing Festival se corre el 30 y 31 de marzo, el 1 de abril es día libre y la BVI Spring Regatta se disputa "
+            "del 2 al 4 de abril. La sede es Nanny Cay Resort & Marina, en Tortola, y la organiza el Royal BVI Yacht Club."
+        ),
+        "hours_ago": 24 * 6,
+        "country": "VG",
+        "classes": [],
+        "event": "bvi-spring-regatta-sailing-festival-2027",
+        "source": ("BVI Spring Regatta", "https://bvispringregatta.org/2027-notice-of-race-published-registration-open/"),
+    },
+    {
+        "title": "Mundial ORC 2027 en Copenhague: inscripciones abiertas",
+        "summary": "El Royal Danish Yacht Club organiza el Garmin ORC World Championship del 6 al 14 de agosto en el Øresund.",
+        "body": (
+            "El Garmin ORC World Championship 2027 se corre del 6 al 14 de agosto frente a Copenhague, con base en el puerto "
+            "de Skovshoved del Royal Danish Yacht Club (KDY).\n\n"
+            "Es el campeonato mundial de los barcos medidos con ORC, el sistema de rating más usado en las regatas de crucero."
+        ),
+        "hours_ago": 24 * 8,
+        "country": "DK",
+        "classes": ["orc"],
+        "event": "garmin-orc-world-championship-2027",
+        "source": ("ORC", "https://orc.org/sailors/news-archive/garmin-orc-world-championship-2027-in-copenhagen-entries-open"),
+    },
 ]
 
 

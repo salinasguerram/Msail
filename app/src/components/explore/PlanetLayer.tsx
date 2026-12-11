@@ -33,6 +33,9 @@ const BACKGROUND_DIM = 'rgba(5,11,24,0.55)';
 const PLACE_DIM = 'rgba(5,11,24,0.12)';
 const COMPACT_TOP_ESTIMATE = 160;
 const COMPACT_BOTTOM_ESTIMATE = 90;
+// Celular: lado del cuadro donde entra el planeta, en proporción al ancho (el planeta ocupa el 94 % del cuadro: queda
+// de unos 345 px de diámetro en un iPhone 12, de 390 de ancho).
+const COMPACT_PLANET_SHARE = 0.94;
 
 /**
  * Planeta de toda la app: se monta una sola vez (en el layout raíz) y se ve siempre.
@@ -112,8 +115,11 @@ export function PlanetLayer() {
   const cy = top + freeH / 2;
   // De fondo: centrado y del 85 % del lado más corto.
   const side = Math.round(Math.min(screen.w, screen.h) * 0.85);
+  // Celular: el tamaño del planeta sale del ancho (no del hueco entre los bloques, que es bajo) y queda centrado en ese
+  // hueco; sus bordes de arriba y abajo pasan por detrás de las tarjetas y los contadores.
+  const compactSide = Math.round(freeW * COMPACT_PLANET_SHARE);
   const frame = explore
-    ? { ...(wide ? { w: screen.h, h: screen.h } : { w: freeW, h: freeH }), dx: cx - screen.w / 2, dy: cy - screen.h / 2 }
+    ? { ...(wide ? { w: screen.h, h: screen.h } : { w: freeW, h: freeH, size: compactSide }), dx: cx - screen.w / 2, dy: cy - screen.h / 2 }
     : place
       ? // El lugar queda en la parte de arriba: abajo va el contenido de la pantalla.
         { w: screen.w, h: screen.h, dx: 0, dy: -Math.round(screen.h * place.raise) }

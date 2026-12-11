@@ -57,9 +57,10 @@ export function Globe({ points, layers, selected, wind, home, focus, reset, view
   const frameH = frame?.h ?? 0;
   const frameDx = Math.round(frame?.dx ?? 0);
   const frameDy = Math.round(frame?.dy ?? 0);
+  const frameSize = Math.round(frame?.size ?? 0);
   useEffect(() => {
-    if (ready && frameW > 0 && frameH > 0) send({ type: 'frame', w: frameW, h: frameH, dx: frameDx, dy: frameDy });
-  }, [ready, frameW, frameH, frameDx, frameDy]);
+    if (ready && frameW > 0 && frameH > 0) send({ type: 'frame', w: frameW, h: frameH, dx: frameDx, dy: frameDy, ...(frameSize ? { size: frameSize } : {}) });
+  }, [ready, frameW, frameH, frameDx, frameDy, frameSize]);
 
   useEffect(() => {
     if (ready && home) send({ type: 'home', lat: home.lat, lng: home.lng });

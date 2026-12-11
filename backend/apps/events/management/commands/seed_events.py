@@ -254,8 +254,10 @@ EVENTS = [
         "type": EventType.INSHORE, "start": date(2027, 6, 19), "end": date(2027, 6, 27),
         "country": "DE", "region": None, "city": "Kiel", "venue": "Kiel-Schilksee y fiordo de Kiel",
         "lat": 54.4300, "lng": 10.1900, "club": "kieler-yacht-club",
-        "classes": [], "website": "https://www.kieler-woche.de",
-        "description": "La semana de vela más grande del mundo, con clases olímpicas, internacionales y oceánicas.",
+        "classes": ["j24"], "website": "https://www.kieler-woche.de",
+        "categories": [("J/24", "j24")],
+        "description": "La semana de vela más grande del mundo, con clases olímpicas, internacionales y oceánicas. "
+                       "Está en el calendario 2027 de la clase J/24.",
     },
     {
         "name": "Campeonato Mundial de Optimist 2027",
@@ -363,6 +365,123 @@ EVENTS += [
         "description": "Fecha del circuito SailGP 2027 con catamaranes F50 voladores. Calendario preliminar: puede cambiar.",
     }
     for city, iso, region, venue, lat, lng, start, end in SAILGP_2027
+]
+
+# Calendario 2027 de la clase J/24 (calendario oficial de j24class.org, diciembre de 2026). Kiel también está en ese
+# calendario: es la Kieler Woche de arriba.
+J24_2027 = [
+    # nombre, inicio, fin, país, ciudad, sede, lat, lng, club (slug) u organizador, nivel, sitio, descripción
+    ("Campeonato Midwinter J/24 2027", date(2027, 3, 10), date(2027, 3, 14), "US", "La Porte (Texas)",
+     "Houston Yacht Club, Galveston Bay", 29.6170, -95.0120, "Houston Yacht Club", "national",
+     "https://j24class.org/event/2027-j-24-midwinter-championship/",
+     "Campeonato de invierno de la clase J/24 en Estados Unidos, del calendario oficial de la clase."),
+    ("Campeonato Europeo J/24 2027", date(2027, 4, 17), date(2027, 4, 24), "GR", "Atenas",
+     "Nautical Club of Kalamaki (Alimos)", 37.9120, 23.7040, "Nautical Club of Kalamaki", "continental",
+     "https://2027j24european.nok.com.gr/",
+     "Campeonato de Europa de la clase J/24, organizado por el Nautical Club of Kalamaki en Atenas."),
+    ("Campeonato Norteamericano J/24 2027", date(2027, 5, 20), date(2027, 5, 23), "US", "Oyster Bay (Nueva York)",
+     "Seawanhaka Corinthian Yacht Club", 40.8890, -73.5150, "Seawanhaka Corinthian Yacht Club", "continental",
+     "https://j24class.org/event/2027-j-24-north-american-championship/",
+     "Campeonato de Norteamérica de la clase J/24 en Long Island Sound."),
+    ("Campeonato Mundial J/24 2027", date(2027, 10, 2), date(2027, 10, 9), "US", "Rochester (Nueva York)",
+     "Rochester Yacht Club, lago Ontario", 43.2540, -77.6010, "Rochester Yacht Club", "world",
+     "http://www.j24worlds2027.com",
+     "Mundial de la clase J/24, organizado por el Rochester Yacht Club en el lago Ontario."),
+    ("Campeonato Sudamericano J/24 2027", date(2027, 11, 17), date(2027, 11, 21), "UY", "Montevideo",
+     "Yacht Club Uruguayo, Puerto del Buceo", -34.9080, -56.1330, "yacht-club-uruguayo", "continental",
+     "https://j24class.org/event/2027-j-24-south-american-championship/",
+     "Campeonato de Sudamérica de la clase J/24 en el Río de la Plata."),
+]
+EVENTS += [
+    {
+        "name": name, "type": EventType.ONE_DESIGN, "start": start, "end": end,
+        "country": iso, "region": None, "city": city, "venue": venue, "lat": lat, "lng": lng,
+        # Con guion es el slug de un club cargado; si no, el nombre del organizador.
+        **({"club": host} if "-" in host else {"organizer": host}),
+        "level": level, "classes": ["j24"], "website": website,
+        "categories": [("J/24", "j24")], "description": description,
+    }
+    for name, start, end, iso, city, venue, lat, lng, host, level, website, description in J24_2027
+]
+
+# Regatas 2027 en países que no tenían ninguna (diciembre de 2026). Solo las que tienen la fecha publicada por el
+# organizador (o por la ciudad sede, en Sneekweek); las que todavía no anunciaron la de 2027 quedan afuera.
+EVENTS += [
+    {
+        "name": "Volvo Dún Laoghaire Regatta 2027",
+        "type": EventType.INSHORE, "start": date(2027, 7, 8), "end": date(2027, 7, 12),
+        "country": "IE", "region": None, "city": "Dún Laoghaire (Dublín)", "venue": "Bahía de Dublín",
+        "lat": 53.2960, "lng": -6.1350, "organizer": "Volvo Dún Laoghaire Regatta", "level": "national",
+        "classes": [], "website": "https://dlregatta.org",
+        "description": "La regata más grande de Irlanda, cada dos años, organizada por los clubes de Dún Laoghaire.",
+    },
+    {
+        "name": "St. Maarten Heineken Regatta 2027",
+        "type": EventType.INSHORE, "start": date(2027, 3, 4), "end": date(2027, 3, 7),
+        "country": "SX", "region": None, "city": "Simpson Bay", "venue": "Sint Maarten",
+        "lat": 18.0300, "lng": -63.0900, "organizer": "Sint Maarten Yacht Club", "level": "regional",
+        "classes": [], "website": "https://heinekenregatta.com",
+        "description": "47ª edición de la regata más grande del Caribe, siempre el primer fin de semana de marzo.",
+    },
+    {
+        "name": "BVI Spring Regatta & Sailing Festival 2027",
+        "type": EventType.INSHORE, "start": date(2027, 3, 29), "end": date(2027, 4, 4),
+        "country": "VG", "region": None, "city": "Tortola", "venue": "Nanny Cay Resort & Marina",
+        "lat": 18.3980, "lng": -64.6360, "organizer": "Royal BVI Yacht Club", "level": "regional",
+        "classes": [], "website": "https://bvispringregatta.org",
+        "description": "54ª edición: Sailing Festival el 30 y 31 de marzo y la BVI Spring Regatta del 2 al 4 de abril.",
+    },
+    {
+        "name": "Bay of Islands Sailing Week 2027",
+        "type": EventType.INSHORE, "start": date(2027, 1, 24), "end": date(2027, 1, 28),
+        "country": "NZ", "region": None, "city": "Opua", "venue": "Bahía de las Islas",
+        "lat": -35.3100, "lng": 174.1200, "organizer": "Bay of Islands Sailing Week", "level": "national",
+        "classes": [], "website": "https://opuacruisingclub.co.nz/bay-of-islands-sailing-week/",
+        "description": "La regata de verano de Nueva Zelanda, con varias regatas por día para cada división.",
+    },
+    {
+        "name": "Primo Cup – Trophée UBS 2027",
+        "type": EventType.ONE_DESIGN, "start": date(2027, 3, 10), "end": date(2027, 3, 14),
+        "country": "MC", "region": None, "city": "Mónaco", "venue": "Puerto Hércules",
+        "lat": 43.7378, "lng": 7.4284, "club": "yacht-club-de-monaco",
+        "classes": [], "website": "https://yacht-club-monaco.mc/en/event/sport-event/primo-cup-ubs-trophy/",
+        "description": "43ª edición, acto 4 de la Monaco Sportsboat Winter Series. Fechas del aviso de regata; la prensa "
+                       "del club habló del 4 al 7 de marzo: confirmar con el Yacht Club de Monaco.",
+    },
+    {
+        "name": "Sneekweek 2027",
+        "type": EventType.INSHORE, "start": date(2027, 8, 6), "end": date(2027, 8, 12),
+        "country": "NL", "region": None, "city": "Sneek", "venue": "Sneekermeer",
+        "lat": 53.0300, "lng": 5.7300, "organizer": "Sneekweek", "level": "national",
+        "classes": [], "website": "https://www.sneekweek.nl",
+        "description": "La semana de vela de Frisia, con regatas en el Sneekermeer y la revista de la flota el primer día.",
+    },
+    {
+        "name": "AEGEAN 600 2027",
+        "type": EventType.OFFSHORE, "start": date(2027, 7, 4), "end": None,
+        "country": "GR", "region": None, "city": "Lavrio", "venue": "Cabo Sunión (Olympic Marine, Lavrio)",
+        "lat": 39.7100, "lng": 24.0600, "organizer": "Hellenic Offshore Racing Club (HORC)", "level": "continental",
+        "classes": [], "website": "https://www.aegean600.com",
+        "description": "7ª edición de la regata oceánica de 600 millas por las islas del Egeo, con largada y llegada en Sunión.",
+    },
+    {
+        "name": "Garmin ORC World Championship 2027",
+        "type": EventType.INSHORE, "start": date(2027, 8, 6), "end": date(2027, 8, 14),
+        "country": "DK", "region": None, "city": "Copenhague", "venue": "Puerto de Skovshoved, Øresund",
+        "lat": 55.7626, "lng": 12.5998, "club": "kongelig-dansk-yachtklub", "level": "world",
+        "classes": ["orc"], "website": "https://orc.org/sailors/news-archive/garmin-orc-world-championship-2027-in-copenhagen-entries-open",
+        "categories": [("ORC", "orc")],
+        "description": "Mundial de la medición ORC, organizado por el Royal Danish Yacht Club (KDY).",
+    },
+    {
+        "name": "Campeonato Mundial 2.4 Metre 2027",
+        "type": EventType.ONE_DESIGN, "start": date(2027, 7, 26), "end": date(2027, 8, 1),
+        "country": "NO", "region": None, "city": "Tønsberg", "venue": "Tønsberg Seilforening (Fjærholmen)",
+        "lat": 59.2700, "lng": 10.4100, "organizer": "Tønsberg Seilforening", "level": "world",
+        "classes": ["2-4-metre"], "website": "https://www.inter24metre.org/event/2027-07-26-world-championship",
+        "categories": [("2.4 Metre", "2-4-metre")],
+        "description": "Mundial de la clase 2.4 Metre; regatas del 28 al 31 de julio, con pre-mundial el 24 y 25.",
+    },
 ]
 
 

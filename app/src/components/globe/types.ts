@@ -41,7 +41,8 @@ export type GlobeProps = {
   /** Clima marino de una zona: viento, olas o corriente (tiene prioridad sobre el viento de todo el planeta). */
   field?: { kind: 'wind' | 'waves' | 'currents'; step: number; cells: FieldCell[] } | null;
   /** Tamaño del espacio libre (px) cuando el planeta es el fondo de una pantalla con contenido encima. */
-  frame?: { w: number; h: number; dx?: number; dy?: number } | null;
+  /** Hueco libre (w × h) y su centro; `size`: lado del cuadro del planeta si no sale del hueco (celular). */
+  frame?: { w: number; h: number; dx?: number; dy?: number; size?: number } | null;
   onTap: (tap: GlobeTap) => void;
   /** País de la zona elegida, en el idioma de la app (null si se tocó el mar). */
   onCountry?: (country: { name: string | null; iso: string | null }) => void;
@@ -65,7 +66,7 @@ export type ToGlobe =
   | { type: 'pointer'; phase: 'down' | 'move' | 'up'; x: number; y: number }
   | { type: 'view'; mode: 'explore' | 'background' | 'place'; lat?: number; lng?: number; altitude?: number }
   | { type: 'field'; kind: 'wind' | 'waves' | 'currents'; step: number; cells: FieldCell[] | null }
-  | { type: 'frame'; w: number; h: number; dx: number; dy: number };
+  | { type: 'frame'; w: number; h: number; dx: number; dy: number; size?: number };
 
 /** Mensajes del planeta a la app. */
 export type FromGlobe =

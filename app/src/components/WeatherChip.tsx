@@ -66,9 +66,8 @@ export function WeatherCard({ fallback }: { fallback: Coords }) {
       <Ionicons name={weatherIcon(now?.weather_code ?? today?.weather_code, now?.is_day === 0)} size={34} color={colors.text} />
       <View style={styles.cardDivider} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={styles.cardTitle} numberOfLines={2}>
-          {title}
-        </Text>
+        {/* Sin límite de líneas: el nombre del lugar no se corta (ej. «Meteorología en Buenos Aires»). */}
+        <Text style={styles.cardTitle}>{title}</Text>
         <Text style={styles.cardPlace} numberOfLines={1}>
           {country || t('explore.weatherToday')}
         </Text>
@@ -76,12 +75,14 @@ export function WeatherCard({ fallback }: { fallback: Coords }) {
       <View style={styles.cardDivider} />
       <View style={{ alignItems: 'flex-end' }}>
         <Text style={styles.cardTemp}>{Math.round(temp)} °C</Text>
+        {/* Viento y rachas en dos renglones: la columna queda angosta y el título del lugar entra en dos líneas. */}
         {wind !== null ? (
           <Text style={styles.cardWind}>
             {direction !== null ? `${compass(direction, i18n.language)} ` : ''}
-            {Math.round(wind)} kn{gusts !== null ? ` · ${t('explore.gusts', { value: Math.round(gusts) })}` : ''}
+            {Math.round(wind)} kn
           </Text>
         ) : null}
+        {wind !== null && gusts !== null ? <Text style={styles.cardWind}>{t('explore.gusts', { value: Math.round(gusts) })}</Text> : null}
       </View>
     </Pressable>
   );
@@ -144,7 +145,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(11,23,48,0.88)',
   },
   cardDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.border },
-  cardTitle: { color: colors.text, fontFamily: fonts.heading, fontSize: 16 },
+  cardTitle: { color: colors.text, fontFamily: fonts.heading, fontSize: 15, lineHeight: 19 },
   cardPlace: { color: colors.textMuted, fontSize: 13 },
   cardTemp: { color: colors.text, fontFamily: fonts.display, fontSize: 24, lineHeight: 28 },
   cardWind: { color: colors.textMuted, fontSize: 12 },

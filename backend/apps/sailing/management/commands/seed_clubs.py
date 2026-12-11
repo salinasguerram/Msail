@@ -74,6 +74,14 @@ CLUBS = [
     # México
     ("Vallarta Yacht Club", "MX", None, "Nuevo Vallarta", "Paradise Village Marina", "https://www.vallartayachtclub.org", None, 20.6914, -105.2935),
     ("Club de Yates de Acapulco", "MX", None, "Acapulco", "Av. Costera Miguel Alemán", "", None, 16.8370, -99.9052),
+    # Clubes asociados a la Federación Mexicana de Vela (fmv.mx/clubes-nauticos, diciembre de 2026), solo los que tienen
+    # la ubicación confirmada en otra fuente. Coordenadas a nivel del lago o del malecón.
+    ("Club de Yates de Chapala", "MX", None, "Chapala (Jalisco)", "Paseo Ramón Corona, 45900 Chapala", "", None, 20.2930, -103.1900),
+    ("Club Náutico Avándaro", "MX", None, "Valle de Bravo", "Avándaro, presa de Valle de Bravo", "", 1956, 19.1850, -100.1180),
+    ("Club Náutico Valle de Bravo", "MX", None, "Valle de Bravo", "Presa de Valle de Bravo", "", None, 19.1960, -100.1350),
+    ("Club de Vela La Peña", "MX", None, "Valle de Bravo", "La Peña, presa de Valle de Bravo", "", 1968, 19.2020, -100.1300),
+    ("Club de Vela Santa María", "MX", None, "Valle de Bravo", "Marina Nacional 201, Santa María Ahuacatlán", "", None, 19.2000, -100.1150),
+    ("San Gaspar del Lago", "MX", None, "Valle de Bravo", "San Gaspar, presa de Valle de Bravo", "", None, 19.2220, -100.1350),
     # Estados Unidos y Canadá
     ("Annapolis Yacht Club", "US", "maryland-annapolis", "Annapolis", "2 Compromise Street", "https://www.annapolisyc.com", 1886, 38.9740, -76.4853),
     ("Chicago Yacht Club", "US", None, "Chicago", "400 East Monroe Street (Monroe Station)", "https://www.chicagoyachtclub.org", 1875, 41.8810, -87.6150),

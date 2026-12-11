@@ -509,8 +509,9 @@ export function globeHtml({
     var fov = (globe.camera().fov || 50) * Math.PI / 180;
     var halfHeight = Math.tan(fov / 2);
     var canvasHeight = Math.max(1, window.innerHeight);
-    var w = free ? free.w : window.innerWidth;
-    var h = free ? free.h : canvasHeight;
+    // En el celular el tamaño viene aparte (sale del ancho, no del hueco libre).
+    var w = free ? free.size || free.w : window.innerWidth;
+    var h = free ? free.size || free.h : canvasHeight;
     // Radio en pantalla = tan(ángulo) / halfHeight * alto/2  →  se busca que sea el 47 % del lado más corto.
     var target = (0.94 * Math.min(w, h) / canvasHeight) * halfHeight;
     return Math.max(0.6, 1 / Math.sin(Math.atan(target)) - 1);
@@ -860,7 +861,7 @@ export function globeHtml({
     } else if (msg.type === 'frame') {
       // La primera vez sin animación; después (se ocultan o vuelven las tarjetas) el planeta se desliza.
       var first = !free;
-      free = { w: msg.w, h: msg.h };
+      free = { w: msg.w, h: msg.h, size: msg.size || 0 };
       moveCenter({ x: msg.dx || 0, y: msg.dy || 0 }, first ? 0 : TRANSITION_MS);
       fit(first ? 0 : TRANSITION_MS);
     } else if (msg.type === 'home') {

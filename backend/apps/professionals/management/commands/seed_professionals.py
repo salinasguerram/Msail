@@ -168,6 +168,95 @@ PROFESSIONALS += [
     },
 ]
 
+# ---- Ampliación de diciembre de 2026: las especialidades de la maqueta de Servicios que no tenían a nadie
+# (guardería de invierno, mecánica, electrónica, profesores de vela, traslados y buzos). Datos de la página de cada
+# empresa (o de su ficha en una guía náutica cuando el sitio bloquea), sitio web solo si respondía.
+PROFESSIONALS += [
+    {
+        "name": "Hinckley Yacht Services Portsmouth",
+        "specialties": ["winter-storage", "boatyard", "mechanics", "electronics"],
+        "headline": "Guardería cubierta y al aire libre, mecánica, electrónica y refit.",
+        "country": "US", "region": "rhode-island-newport", "city": "Portsmouth (Rhode Island)",
+        "address": "1 Little Harbor Landing, Portsmouth, RI 02871", "phone": "+1 401 683 7100",
+        "service_area": "Newport y la bahía de Narragansett",
+        "website": "https://www.hinckleyyachts.com/yacht-services/locations/portsmouth-ri/",
+        "lat": 41.6150, "lng": -71.2670,
+        "description": "Astillero de servicio de Hinckley: guardería invernal cubierta y calefaccionada, varada, mecánica y "
+                       "repotenciación de motores, electrónica y navegación, pintura y carpintería.",
+    },
+    {
+        "name": "Safe Harbor Newport Shipyard",
+        "specialties": ["winter-storage", "boatyard", "mechanics", "rigging"],
+        "headline": "Varada con travelifts de hasta 500 t, guardería, mecánica y rigging.",
+        "country": "US", "region": "rhode-island-newport", "city": "Newport",
+        "address": "1 Washington Street, Newport, RI 02840", "phone": "+1 401 846 6000",
+        "website": "https://www.newportshipyard.com",
+        "lat": 41.4925, "lng": -71.3195,
+        "description": "Astillero y marina en el puerto de Newport: guardería de invierno, reparación de motores, taller "
+                       "eléctrico, servicio de palos y jarcia, pintura y carpintería.",
+    },
+    {
+        "name": "Sail Newport",
+        "specialties": ["coaching"],
+        "headline": "Centro público de vela: clases para todas las edades.",
+        "country": "US", "region": "rhode-island-newport", "city": "Newport",
+        "address": "72 Fort Adams Drive (Fort Adams State Park)", "phone": "+1 401 849 8385",
+        "website": "https://sailnewport.org",
+        "lat": 41.4797, "lng": -71.3381,
+        "description": "Centro público de vela en Fort Adams: clases para chicos y adultos, alquiler de barcos y regatas.",
+    },
+    {
+        "name": "UKSA (UK Sailing Academy)",
+        "specialties": ["coaching"],
+        "headline": "Escuela de vela y formación náutica RYA y MCA en Cowes.",
+        "country": "GB", "region": "isle-of-wight-cowes", "city": "Cowes",
+        "address": "Arctic Road, West Cowes, PO31 7PQ", "phone": "+44 1983 294941",
+        "website": "https://www.uksa.org",
+        "lat": 50.7580, "lng": -1.3000,
+        "description": "Cursos de vela ligera y crucero, titulaciones RYA y MCA, mecánica diésel y carreras en superyates.",
+    },
+    {
+        "name": "E-Touch Navcom",
+        "specialties": ["electronics"],
+        "headline": "Electrónica de navegación y comunicaciones para yates.",
+        "country": "ES", "region": "balearic-islands-palma", "city": "Palma",
+        "address": "Edificio Global (STP), Muelle Viejo, 07012 Palma", "phone": "+34 607 768 363",
+        "website": "https://e-touch.squarespace.com/e-touch-navcom",
+        "lat": 39.5640, "lng": 2.6370,
+        "description": "Radares, sistemas de navegación y comunicaciones: instalación, puentes completos y puesta en marcha.",
+    },
+    {
+        "name": "Ocean Diving Mallorca",
+        "specialties": ["diving"],
+        "headline": "Buzos profesionales: limpieza de casco y hélice, inspecciones y fondeos.",
+        "country": "ES", "region": "balearic-islands-palma", "city": "Palma",
+        "address": "C/ Ferran Alzamora 92b, 07611 Palma", "phone": "+34 639 62 92 11",
+        "website": "https://www.oceandiving-spain.com",
+        "lat": 39.5350, "lng": 2.7350,
+        "description": "Trabajos subacuáticos con servicio de urgencias las 24 horas: limpieza de casco y hélice, "
+                       "inspecciones, salvamento, remolque e instalación de fondeos.",
+    },
+    {
+        "name": "Professional Yacht Deliveries",
+        "specialties": ["delivery"],
+        "headline": "Traslados de veleros y yates a vela y motor en todo el mundo.",
+        "country": "GB", "region": None, "city": "Heswall (Wirral)", "phone": "+44 151 342 1001",
+        "service_area": "Todo el mundo", "website": "https://www.pydww.com",
+        "lat": 53.3280, "lng": -3.0980,
+        "description": "Desde 1995, unos 200 barcos trasladados por año con patrones y tripulación profesionales.",
+    },
+    {
+        "name": "Halcyon Yachts",
+        "specialties": ["delivery"],
+        "headline": "Traslado de veleros y yates con patrones Yachtmaster Ocean.",
+        "country": "GB", "region": None, "city": "Penryn (Cornualles)",
+        "address": "42 Woodland Avenue, Penryn, TR10 8PG", "phone": "+44 1872 858052",
+        "service_area": "Reino Unido, Europa y travesías oceánicas", "website": "https://halcyonyachts.com",
+        "lat": 50.1690, "lng": -5.1070,
+        "description": "Traslados nacionales e internacionales de barcos a vela y motor, con seguimiento satelital.",
+    },
+]
+
 
 class Command(BaseCommand):
     help = "Carga profesionales reales para el directorio (requiere seed_base)."
