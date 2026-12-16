@@ -74,6 +74,11 @@ function RootStack() {
       <Stack.Screen name="professionals/[slug]" options={{ title: t('professionals.title') }} />
       <Stack.Screen name="professionals/quote/[slug]" options={{ title: t('quotes.title') }} />
       <Stack.Screen name="professionals/quotes" options={{ title: t('quotes.myQuotes') }} />
+      <Stack.Screen name="offers/index" options={{ title: t('offers.title') }} />
+      <Stack.Screen name="offers/[id]" options={{ title: t('offers.title') }} />
+      <Stack.Screen name="offers/form" options={{ title: t('offers.publish') }} />
+      <Stack.Screen name="offers/mine/index" options={{ title: t('offers.mine') }} />
+      <Stack.Screen name="offers/mine/[id]" options={{ title: t('offers.mine') }} />
       <Stack.Screen name="professionals/mine/index" options={{ title: t('myService.title') }} />
       <Stack.Screen name="professionals/mine/quotes" options={{ title: t('myService.quotesTitle') }} />
       <Stack.Screen name="premium" options={{ title: t('premium.title') }} />

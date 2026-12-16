@@ -32,6 +32,10 @@ def link_for(notification):
     if notification.kind == NotificationKind.QUOTE:
         # Pedido que recibió el profesional (clave "proquote:<id>") o respuesta al navegante.
         return "/professionals/mine/quotes" if notification.key.startswith("proquote:") else "/professionals/quotes"
+    if notification.kind == NotificationKind.OFFER:
+        # Claves "offer:<id>:…": la pantalla del aviso para quien lo publicó.
+        offer_id = notification.key.split(":")[1] if notification.key.count(":") >= 1 else ""
+        return f"/offers/mine/{offer_id}" if offer_id.isdigit() else "/offers/mine"
     if notification.kind == NotificationKind.SERVICE:
         return "/professionals/mine"
     if notification.kind == NotificationKind.STORE:

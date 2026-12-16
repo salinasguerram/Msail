@@ -48,6 +48,14 @@ class ReportAdmin(ModelAdmin):
                 return "(la reseña ya no existe)"
             url = reverse("admin:marinas_marinareview_change", args=[review.pk])
             return format_html('{}★ sobre {}: «{}» · <a href="{}">abrir la reseña</a>', review.rating, review.marina, review.comment or "(sin comentario)", url)
+        if report.target_type == TargetType.OFFER:
+            from apps.offers.models import Offer
+
+            offer = Offer.objects.filter(pk=report.target_id).first()
+            if not offer:
+                return "(el aviso ya no existe)"
+            url = reverse("admin:offers_offer_change", args=[offer.pk])
+            return format_html('Aviso «{}» ({}) · <a href="{}">abrir el aviso</a>', offer.title, offer.get_kind_display(), url)
         profile = SailorProfile.objects.filter(user_id=report.target_id).first()
         if not profile:
             return "(el usuario ya no tiene perfil)"
@@ -62,6 +70,10 @@ class ReportAdmin(ModelAdmin):
                 Review.objects.filter(pk=report.target_id).update(is_visible=False)
             elif report.target_type == TargetType.MARINA_REVIEW:
                 MarinaReview.objects.filter(pk=report.target_id).update(is_visible=False)
+            elif report.target_type == TargetType.OFFER:
+                from apps.offers.models import Offer, OfferStatus
+
+                Offer.objects.filter(pk=report.target_id).update(status=OfferStatus.HIDDEN)
             else:
                 # El perfil pasa a privado: deja de verse en Tripulaciones y en los perfiles públicos.
                 SailorProfile.objects.filter(user_id=report.target_id).update(is_public=False, available_as_crew=False)

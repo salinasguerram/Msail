@@ -62,6 +62,10 @@ class ReportView(APIView):
             from apps.marinas.models import MarinaReview
 
             reported = get_object_or_404(MarinaReview, pk=target_id).user
+        elif target_type == TargetType.OFFER:
+            from apps.offers.models import Offer
+
+            reported = get_object_or_404(Offer, pk=target_id).user
         else:
             reported = get_object_or_404(User, pk=target_id, is_active=True)
         if reported == request.user:

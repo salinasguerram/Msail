@@ -16,6 +16,7 @@ class TargetType(models.TextChoices):
     USER = "user", _("Perfil de navegante")
     REVIEW = "review", _("Reseña")
     MARINA_REVIEW = "marina_rev", _("Reseña de marina")
+    OFFER = "offer", _("Aviso de Ofertas")
 
 
 class Reason(models.TextChoices):

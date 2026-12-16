@@ -88,6 +88,7 @@ INSTALLED_APPS = [
     "apps.moderation",
     "apps.ranking",
     "apps.store",
+    "apps.offers",
 ]
 
 MIDDLEWARE = [
@@ -205,6 +206,8 @@ REST_FRAMEWORK = {
         "verify_code": "10/min",
         "lookup": "20/min",
         "uploads": "30/hour",
+        # «Me interesa» en Ofertas: manda un email a quien publicó.
+        "offer_interest": "20/hour",
         "weather": "120/min",
         # Buscar lugares en el mapa (Nominatim): al confirmar la búsqueda, no mientras se escribe.
         "places": "30/min",
@@ -452,6 +455,15 @@ UNFOLD = {
                 "items": [
                     _admin_link("Suscripciones", "workspace_premium", "admin:premium_subscription_changelist"),
                     _admin_link("Planes", "sell", "admin:premium_plan_changelist"),
+                ],
+            },
+            {
+                "title": "Ofertas",
+                "items": [
+                    {
+                        **_admin_link("Avisos", "campaign", "admin:offers_offer_changelist"),
+                        "badge": "apps.offers.admin.pending_offers_badge",
+                    },
                 ],
             },
             {

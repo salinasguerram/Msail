@@ -30,8 +30,8 @@ export function ModerationMenu({
   name: string;
   /** Si es una reseña, se reporta la reseña; si no, el perfil. */
   reviewId?: number;
-  /** Qué tipo de reseña: de un profesional («review») o de una marina («marina_rev»). */
-  reviewType?: 'review' | 'marina_rev';
+  /** Qué se reporta con reviewId: una reseña de un profesional («review») o de una marina («marina_rev»), o un aviso de Ofertas («offer»). */
+  reviewType?: 'review' | 'marina_rev' | 'offer';
   onBlocked?: () => void;
 }) {
   const { t } = useTranslation();
@@ -48,7 +48,10 @@ export function ModerationMenu({
     const picked = await choose({
       title: name,
       choices: [
-        { key: 'report', label: reviewId ? t('moderation.reportReview') : t('moderation.reportProfile') },
+        {
+          key: 'report',
+          label: reviewId ? (reviewType === 'offer' ? t('moderation.reportOffer') : t('moderation.reportReview')) : t('moderation.reportProfile'),
+        },
         { key: 'block', label: t('moderation.block', { name }), destructive: true },
       ],
     });

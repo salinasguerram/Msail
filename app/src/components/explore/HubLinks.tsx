@@ -20,7 +20,7 @@ export function HubLinks() {
           {index ? <View style={styles.divider} /> : null}
           <Pressable
             accessibilityRole="link"
-            onPress={() => router.push({ pathname: '/sections/[key]', params: { key: hub.key } })}
+            onPress={() => (hub.href ? router.push(hub.href) : router.push({ pathname: '/sections/[key]', params: { key: hub.key } }))}
             style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
           >
             <Text style={styles.text} numberOfLines={1}>

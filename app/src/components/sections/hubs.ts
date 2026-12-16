@@ -25,6 +25,8 @@ export type Hub = {
   premium: boolean;
   /** Va en los accesos de arriba del inicio. */
   inHome: boolean;
+  /** Si ya tiene su propia sección, se abre esa en vez de la página de «Próximamente». */
+  href?: '/offers';
   /** Lo que va a incluir. */
   items: { key: string; icon: Icon; title: TextKey; text: TextKey }[];
 };
@@ -64,6 +66,7 @@ export const HUBS: Hub[] = [
     icon: 'pricetags-outline',
     premium: false,
     inHome: true,
+    href: '/offers',
     items: [
       { key: 'jobs', icon: 'briefcase-outline', title: 'hubs.offers.items.jobs.title', text: 'hubs.offers.items.jobs.text' },
       { key: 'boats', icon: 'boat-outline', title: 'hubs.offers.items.boats.title', text: 'hubs.offers.items.boats.text' },

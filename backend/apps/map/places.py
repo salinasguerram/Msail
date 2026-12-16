@@ -60,3 +60,19 @@ def search_places(query, language="es"):
         return []
     cache.set(key, results, CACHE_SECONDS)
     return results
+
+
+def locate(city, country, address=""):
+    """
+    Coordenadas de una ciudad (o de una dirección en esa ciudad) en un país, para ubicar en el planeta algo que cargó
+    un usuario (un servicio, un aviso). Prueba primero con la dirección y después solo con la ciudad. None si no la
+    encuentra en ese país.
+    """
+    if not city:
+        return None
+    queries = [", ".join(p for p in [address, city, country.name_en] if p), f"{city}, {country.name_en}"]
+    for query in dict.fromkeys(queries):
+        places = [p for p in search_places(query) if p["country"] in (None, country.iso_code)]
+        if places:
+            return places[0]["lat"], places[0]["lng"]
+    return None

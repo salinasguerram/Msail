@@ -217,17 +217,11 @@ def unique_slug(name, exclude_pk=None):
 
 def locate(professional):
     """Ubica la ficha en el planeta con la dirección o la ciudad (Nominatim). Si no lo encuentra, queda sin ubicar."""
-    from apps.map.places import search_places
+    from apps.map.places import locate as locate_place
 
-    country = professional.country.name_en
-    queries = [", ".join(p for p in [professional.address, professional.city, country] if p), f"{professional.city}, {country}"]
-    for query in dict.fromkeys(queries):
-        places = [p for p in search_places(query) if p["country"] in (None, professional.country.iso_code)]
-        if places:
-            professional.latitude, professional.longitude = places[0]["lat"], places[0]["lng"]
-            return True
-    professional.latitude = professional.longitude = None
-    return False
+    found = locate_place(professional.city, professional.country, professional.address)
+    professional.latitude, professional.longitude = found or (None, None)
+    return bool(found)
 
 
 def my_professional(request):

@@ -13,6 +13,7 @@ class NotificationKind(models.TextChoices):
     QUOTE = "quote", _("Respuesta a pedido de presupuesto")
     STORE = "store", _("Pedido de la tienda")
     SERVICE = "service", _("Tu servicio en MSAIL")
+    OFFER = "offer", _("Ofertas")
 
 
 class Notification(models.Model):

@@ -24,6 +24,7 @@ urlpatterns = [
     path("api/moderation/", include("apps.moderation.urls")),
     path("api/ranking/", include("apps.ranking.urls")),
     path("api/store/", include("apps.store.urls")),
+    path("api/offers/", include("apps.offers.urls")),
     path("api/cron/event-reminders/", cron.event_reminders, name="cron-event-reminders"),
     path("api/cron/store-payouts/", cron.store_payouts, name="cron-store-payouts"),
     path("api/boat-classes/", BoatClassListView.as_view(), name="boat-classes"),
