@@ -23,7 +23,8 @@
       "env": {
         "DATABASE_URL": "",
         "SUPABASE_STORAGE_BUCKET": "",
-        "PYTHONIOENCODING": "utf-8"
+        "PYTHONIOENCODING": "utf-8",
+        "EMAIL_PROVIDER": "console"
       }
     },
     {
