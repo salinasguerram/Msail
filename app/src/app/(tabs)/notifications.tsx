@@ -22,6 +22,7 @@ const ICONS: Record<NotificationKind, ComponentProps<typeof Ionicons>['name']> =
   berth: 'boat-outline',
   quote: 'document-text-outline',
   store: 'bag-handle-outline',
+  service: 'construct-outline',
 };
 
 export default withAuth(NotificationsScreen);
@@ -65,8 +66,7 @@ function NotificationsScreen() {
       markRead(item.id).catch(() => {});
     }
     if (item.kind === 'berth') router.push('/marinas/requests');
-    else if (item.kind === 'quote') router.push('/professionals/quotes');
-    else if (item.kind === 'store') router.push(item.link as Href);
+    else if (item.kind === 'quote' || item.kind === 'store' || item.kind === 'service') router.push(item.link as Href);
     else if (item.article) router.push({ pathname: '/news/[slug]', params: { slug: item.article } });
     else if (item.event) router.push({ pathname: '/events/[slug]', params: { slug: item.event } });
   }

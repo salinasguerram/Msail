@@ -4,13 +4,40 @@
     {
       "name": "backend",
       "runtimeExecutable": "backend/.venv/Scripts/python.exe",
-      "runtimeArgs": ["backend/manage.py", "runserver", "8000"],
+      "runtimeArgs": [
+        "backend/manage.py",
+        "runserver",
+        "8000"
+      ],
       "port": 8000
+    },
+    {
+      "name": "backend-local",
+      "runtimeExecutable": "backend/.venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "backend/manage.py",
+        "runserver",
+        "8000"
+      ],
+      "port": 8000,
+      "env": {
+        "DATABASE_URL": "",
+        "SUPABASE_STORAGE_BUCKET": "",
+        "PYTHONIOENCODING": "utf-8"
+      }
     },
     {
       "name": "app-web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "app", "run", "web", "--", "--port", "8081"],
+      "runtimeArgs": [
+        "--prefix",
+        "app",
+        "run",
+        "web",
+        "--",
+        "--port",
+        "8081"
+      ],
       "port": 8081
     }
   ]

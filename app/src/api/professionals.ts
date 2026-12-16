@@ -1,4 +1,5 @@
 import { api } from '@/api/client';
+import { toFormData, type PickedImage } from '@/api/photos';
 
 /** Especialidad con su nombre en el idioma de la app y un ícono de Ionicons. */
 export type Specialty = { slug: string; name: string; icon: string };
@@ -130,3 +131,78 @@ export const createQuote = (slug: string, data: QuoteInput) =>
 export const getMyQuotes = () => api<Page<Quote>>('/professionals/quotes/');
 
 export const cancelQuote = (id: number) => api<Quote>(`/professionals/quotes/${id}/cancel/`, { method: 'POST' });
+
+// ---------- Publicar servicio: mi ficha de profesional y los pedidos que recibe
+
+export type ServiceStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
+
+export type MyProfessional = {
+  id: number;
+  slug: string;
+  name: string;
+  headline: string;
+  description: string;
+  /** Slugs de las especialidades. */
+  specialties: string[];
+  country: string;
+  country_name: string;
+  city: string;
+  address: string;
+  service_area: string;
+  whatsapp: string;
+  email: string;
+  phone: string;
+  website: string;
+  instagram: string;
+  languages: string;
+  /** Revisión del equipo: hasta que la aprueba no se ve en la app. */
+  status: ServiceStatus;
+  review_note: string;
+  is_published: boolean;
+  logo: string | null;
+  photos: ProfessionalPhoto[];
+  /** Se encontró la ciudad o dirección y aparece en el planeta. */
+  on_map: boolean;
+  created_at: string;
+};
+
+export type MyProfessionalInput = Pick<
+  MyProfessional,
+  | 'name' | 'headline' | 'description' | 'specialties' | 'country' | 'city' | 'address' | 'service_area'
+  | 'whatsapp' | 'email' | 'phone' | 'website' | 'instagram' | 'languages'
+>;
+
+export const getMyProfessional = () => api<MyProfessional | null>('/professionals/mine/');
+export const publishProfessional = (body: MyProfessionalInput) => api<MyProfessional>('/professionals/mine/', { method: 'POST', body });
+export const updateMyProfessional = (body: Partial<MyProfessionalInput>) =>
+  api<MyProfessional>('/professionals/mine/', { method: 'PATCH', body });
+
+export async function uploadMyLogo(asset: PickedImage) {
+  return api<MyProfessional>('/professionals/mine/logo/', { method: 'POST', body: await toFormData(asset) });
+}
+export const deleteMyLogo = () => api<MyProfessional>('/professionals/mine/logo/', { method: 'DELETE' });
+export async function uploadMyPhoto(asset: PickedImage) {
+  return api<ProfessionalPhoto>('/professionals/mine/photos/', { method: 'POST', body: await toFormData(asset) });
+}
+export const deleteMyPhoto = (id: number) => api(`/professionals/mine/photos/${id}/`, { method: 'DELETE' });
+
+export type ReceivedQuote = {
+  id: number;
+  specialty: string | null;
+  boat_description: string;
+  details: string;
+  location: string;
+  needed_by: string | null;
+  contact_name: string;
+  contact_email: string;
+  contact_phone: string;
+  status: QuoteStatus;
+  response: string;
+  responded_at: string | null;
+  created_at: string;
+  can_answer: boolean;
+};
+
+export const getReceivedQuotes = () => api<Page<ReceivedQuote>>('/professionals/mine/quotes/');
+export const answerQuote = (id: number, body: { response?: string; close?: boolean }) =>
+  api<ReceivedQuote>(`/professionals/mine/quotes/${id}/answer/`, { method: 'POST', body });

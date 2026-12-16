@@ -35,6 +35,15 @@ class Specialty(TranslatedName):
         ordering = ["order", "name_es"]
 
 
+class ServiceStatus(models.TextChoices):
+    """Revisión del equipo para los servicios que publica el propio profesional desde la app."""
+
+    PENDING = "pending", _("Por aprobar")
+    APPROVED = "approved", _("Aprobado")
+    REJECTED = "rejected", _("Rechazado")
+    SUSPENDED = "suspended", _("Suspendido")
+
+
 class Professional(Located):
     """Profesional o empresa de servicios náuticos (velería, rigging, mecánica, entrenadores...)."""
 
@@ -62,6 +71,26 @@ class Professional(Located):
     website = models.URLField(_("sitio web"), blank=True)
     instagram = models.CharField(_("Instagram"), max_length=60, blank=True, help_text=_("Usuario, sin @."))
     languages = models.CharField(_("idiomas"), max_length=120, blank=True, help_text=_("Ej: Español, inglés"))
+
+    # Quien administra la ficha desde la app (Publicar servicio). Vacío: la carga el equipo desde el panel.
+    owner = models.OneToOneField(
+        "accounts.User",
+        verbose_name=_("administrado por"),
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="professional",
+        help_text=_("Usuario que edita esta ficha y responde sus pedidos de presupuesto desde la app."),
+    )
+    review_status = models.CharField(
+        _("revisión"), max_length=10, choices=ServiceStatus.choices, default=ServiceStatus.APPROVED
+    )
+    review_note = models.CharField(
+        _("nota para el profesional"),
+        max_length=300,
+        blank=True,
+        help_text=_("Se le muestra en la app (por ejemplo, por qué se rechazó o se suspendió)."),
+    )
 
     verified = models.BooleanField(
         _("datos confirmados por el profesional"),

@@ -12,6 +12,7 @@ class NotificationKind(models.TextChoices):
     BERTH = "berth", _("Respuesta a solicitud de amarre")
     QUOTE = "quote", _("Respuesta a pedido de presupuesto")
     STORE = "store", _("Pedido de la tienda")
+    SERVICE = "service", _("Tu servicio en MSAIL")
 
 
 class Notification(models.Model):

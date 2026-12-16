@@ -7,8 +7,8 @@ from unfold.decorators import display
 
 from apps.core.images import thumbnail_html
 
-from .models import Professional, ProfessionalPhoto, QuoteRequest, QuoteStatus, Review, Specialty
-from .quotes import notify_quote_response
+from .models import Professional, ProfessionalPhoto, QuoteRequest, QuoteStatus, Review, ServiceStatus, Specialty
+from .quotes import notify_quote_response, notify_service_review
 
 
 @admin.register(Specialty)
@@ -32,18 +32,27 @@ class ProfessionalPhotoInline(TabularInline):
 
 @admin.register(Professional)
 class ProfessionalAdmin(ModelAdmin):
-    list_display = ["logo_preview", "name", "specialty_list", "city", "country", "verified", "is_published"]
+    list_display = ["logo_preview", "name", "specialty_list", "city", "country", "review_label", "verified", "is_published"]
     list_display_links = ["logo_preview", "name"]
-    list_filter = ["is_published", "verified", "specialties", "country"]
+    list_filter = ["review_status", "is_published", "verified", "specialties", "country"]
     search_fields = ["name", "headline", "city", "service_area"]
     prepopulated_fields = {"slug": ("name",)}
     autocomplete_fields = ["country", "region"]
     filter_horizontal = ["specialties"]
     inlines = [ProfessionalPhotoInline]
     readonly_fields = ["app_link"]
-    actions = ["publish", "unpublish", "mark_verified"]
+    raw_id_fields = ["owner"]
+    actions = ["approve_service", "reject_service", "suspend_service", "publish", "unpublish", "mark_verified"]
     fieldsets = (
         (None, {"fields": ("name", "slug", "is_published", "verified", "app_link")}),
+        (
+            "Publicado desde la app",
+            {
+                "fields": ("owner", "review_status", "review_note"),
+                "description": "Servicios que publica el propio profesional desde la app (Publicar servicio). "
+                "Al aprobarlo se publica y se le avisa; al rechazarlo o suspenderlo se oculta y se le muestra la nota.",
+            },
+        ),
         ("Perfil", {"fields": ("specialties", "headline", "description", "logo", "languages")}),
         ("Ubicación", {"fields": ("country", "region", "city", "address", "service_area", "latitude", "longitude")}),
         ("Contacto", {"fields": ("whatsapp", "email", "phone", "website", "instagram")}),
@@ -67,6 +76,43 @@ class ProfessionalAdmin(ModelAdmin):
         url = f"{settings.FRONTEND_URL.rstrip('/')}/professionals/{obj.slug}"
         return format_html('<a href="{}" target="_blank" rel="noopener">{}</a>', url, url)
 
+    @display(
+        description="Revisión",
+        label={"Por aprobar": "warning", "Aprobado": "success", "Rechazado": "danger", "Suspendido": "danger"},
+    )
+    def review_label(self, obj):
+        return obj.get_review_status_display() if obj.owner_id else None
+
+    def save_model(self, request, obj, form, change):
+        changed = change and "review_status" in form.changed_data
+        if changed:
+            obj.is_published = obj.review_status == ServiceStatus.APPROVED
+        super().save_model(request, obj, form, change)
+        if changed:
+            notify_service_review(obj)
+
+    def _review(self, request, queryset, new_status, verb):
+        done = 0
+        for professional in queryset.filter(owner__isnull=False).exclude(review_status=new_status):
+            professional.review_status = new_status
+            professional.is_published = new_status == ServiceStatus.APPROVED
+            professional.save(update_fields=["review_status", "is_published", "updated_at"])
+            notify_service_review(professional)
+            done += 1
+        self.message_user(request, f"{done} servicio(s) {verb}. Se avisó a cada profesional.", messages.SUCCESS)
+
+    @admin.action(description="Aprobar y publicar servicio (avisa al profesional)", permissions=["change"])
+    def approve_service(self, request, queryset):
+        self._review(request, queryset, ServiceStatus.APPROVED, "aprobados")
+
+    @admin.action(description="Rechazar servicio (avisa al profesional)", permissions=["change"])
+    def reject_service(self, request, queryset):
+        self._review(request, queryset, ServiceStatus.REJECTED, "rechazados")
+
+    @admin.action(description="Suspender servicio (avisa al profesional)", permissions=["change"])
+    def suspend_service(self, request, queryset):
+        self._review(request, queryset, ServiceStatus.SUSPENDED, "suspendidos")
+
     @admin.action(description="Publicar", permissions=["change"])
     def publish(self, request, queryset):
         self.message_user(request, f"{queryset.update(is_published=True)} profesional(es) publicados.", messages.SUCCESS)
@@ -89,6 +135,12 @@ QUOTE_LABELS = {
     QuoteStatus.CLOSED: "Cerrado",
     QuoteStatus.CANCELLED: "Cancelado",
 }
+
+
+def pending_services_badge(request):
+    """Servicios publicados desde la app que esperan la revisión del equipo."""
+    count = Professional.objects.filter(review_status=ServiceStatus.PENDING).count()
+    return str(count) if count else ""
 
 
 def pending_quotes_badge(request):

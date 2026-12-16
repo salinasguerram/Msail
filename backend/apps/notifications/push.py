@@ -30,7 +30,10 @@ def link_for(notification):
     if notification.kind == NotificationKind.BERTH:
         return "/marinas/requests"
     if notification.kind == NotificationKind.QUOTE:
-        return "/professionals/quotes"
+        # Pedido que recibió el profesional (clave "proquote:<id>") o respuesta al navegante.
+        return "/professionals/mine/quotes" if notification.key.startswith("proquote:") else "/professionals/quotes"
+    if notification.kind == NotificationKind.SERVICE:
+        return "/professionals/mine"
     if notification.kind == NotificationKind.STORE:
         if notification.key.startswith("seller:"):
             return "/store/seller"

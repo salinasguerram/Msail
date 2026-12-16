@@ -105,7 +105,7 @@ export default function ServicesScreen() {
         </Text>
         <Pressable
           accessibilityRole="link"
-          onPress={() => router.push({ pathname: '/sections/[key]', params: { key: 'publish-service' } })}
+          onPress={() => router.push('/professionals/mine')}
           style={({ pressed }) => [styles.publish, pressed && { opacity: 0.7 }]}
         >
           <Ionicons name="add" size={18} color={colors.primary} />

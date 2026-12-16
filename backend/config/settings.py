@@ -423,7 +423,10 @@ UNFOLD = {
                         **_admin_link("Solicitudes de amarre", "move_to_inbox", "admin:marinas_berthrequest_changelist"),
                         "badge": "apps.marinas.admin.pending_badge",
                     },
-                    _admin_link("Profesionales", "engineering", "admin:professionals_professional_changelist"),
+                    {
+                        **_admin_link("Profesionales", "engineering", "admin:professionals_professional_changelist"),
+                        "badge": "apps.professionals.admin.pending_services_badge",
+                    },
                     {
                         **_admin_link("Pedidos de presupuesto", "request_quote", "admin:professionals_quoterequest_changelist"),
                         "badge": "apps.professionals.admin.pending_quotes_badge",

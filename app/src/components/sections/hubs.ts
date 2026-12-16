@@ -14,7 +14,7 @@ type Icon = ComponentProps<typeof Ionicons>['name'];
 /** Clave de un texto de la app (se controla que exista en los idiomas). */
 type TextKey = ParseKeys;
 
-export type HubKey = 'navigation' | 'sailor-chat' | 'offers' | 'publish-service';
+export type HubKey = 'navigation' | 'sailor-chat' | 'offers';
 
 export type Hub = {
   key: HubKey;
@@ -23,7 +23,7 @@ export type Hub = {
   intro: TextKey;
   /** Se usa con MSAIL Premium. */
   premium: boolean;
-  /** Va en los accesos de arriba del inicio (Publicar servicio se abre desde Servicios). */
+  /** Va en los accesos de arriba del inicio. */
   inHome: boolean;
   /** Lo que va a incluir. */
   items: { key: string; icon: Icon; title: TextKey; text: TextKey }[];
@@ -69,19 +69,6 @@ export const HUBS: Hub[] = [
       { key: 'boats', icon: 'boat-outline', title: 'hubs.offers.items.boats.title', text: 'hubs.offers.items.boats.text' },
       { key: 'outings', icon: 'sunny-outline', title: 'hubs.offers.items.outings.title', text: 'hubs.offers.items.outings.text' },
       { key: 'projects', icon: 'construct-outline', title: 'hubs.offers.items.projects.title', text: 'hubs.offers.items.projects.text' },
-    ],
-  },
-  {
-    key: 'publish-service',
-    title: 'hubs.publishService.title',
-    intro: 'hubs.publishService.intro',
-    icon: 'add-circle-outline',
-    premium: false,
-    inHome: false,
-    items: [
-      { key: 'profile', icon: 'id-card-outline', title: 'hubs.publishService.items.profile.title', text: 'hubs.publishService.items.profile.text' },
-      { key: 'quotes', icon: 'chatbox-ellipses-outline', title: 'hubs.publishService.items.quotes.title', text: 'hubs.publishService.items.quotes.text' },
-      { key: 'map', icon: 'map-outline', title: 'hubs.publishService.items.map.title', text: 'hubs.publishService.items.map.text' },
     ],
   },
 ];

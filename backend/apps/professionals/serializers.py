@@ -3,6 +3,7 @@ from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from apps.boats.models import Boat
+from apps.geo.models import Country
 
 from .models import Professional, ProfessionalPhoto, QuoteRequest, QuoteStatus, Review, Specialty
 
@@ -204,3 +205,93 @@ class QuoteRequestSerializer(serializers.ModelSerializer):
 
     def get_can_review(self, quote):
         return quote.status != QuoteStatus.CANCELLED
+
+
+# ---------- Publicar servicio: la ficha propia y los pedidos que recibe
+
+MAX_SPECIALTIES = 5
+
+
+class MyProfessionalSerializer(serializers.ModelSerializer):
+    """La ficha que administra el propio profesional. Al crearla queda por aprobar."""
+
+    specialties = serializers.SlugRelatedField(slug_field="slug", queryset=Specialty.objects.all(), many=True)
+    country = serializers.SlugRelatedField(slug_field="iso_code", queryset=Country.objects.all())
+    country_name = serializers.CharField(source="country.name", read_only=True)
+    status = serializers.CharField(source="review_status", read_only=True)
+    logo = serializers.SerializerMethodField()
+    photos = ProfessionalPhotoSerializer(many=True, read_only=True)
+    on_map = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Professional
+        fields = [
+            "id", "slug", "name", "headline", "description", "specialties", "country", "country_name", "city",
+            "address", "service_area", "whatsapp", "email", "phone", "website", "instagram", "languages",
+            "status", "review_note", "is_published", "logo", "photos", "on_map", "created_at",
+        ]
+        read_only_fields = ["id", "slug", "review_note", "is_published", "created_at"]
+
+    def get_logo(self, professional):
+        return absolute(self.context.get("request"), professional.logo)
+
+    def get_on_map(self, professional):
+        return professional.latitude is not None and professional.longitude is not None
+
+    def validate_name(self, value):
+        value = value.strip()
+        if len(value) < 2:
+            raise serializers.ValidationError(_("Escribí el nombre de tu empresa o el tuyo."))
+        return value
+
+    def validate_city(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError(_("Escribí la ciudad donde trabajás."))
+        return value
+
+    def validate_specialties(self, value):
+        if not value:
+            raise serializers.ValidationError(_("Elegí al menos un servicio."))
+        if len(value) > MAX_SPECIALTIES:
+            raise serializers.ValidationError(_("Elegí hasta %(max)s servicios.") % {"max": MAX_SPECIALTIES})
+        return value
+
+    def validate_instagram(self, value):
+        return value.strip().lstrip("@")
+
+    def validate(self, attrs):
+        contact = {key: attrs.get(key, getattr(self.instance, key, "")) for key in ("email", "phone", "whatsapp", "website")}
+        if not any(contact.values()):
+            raise serializers.ValidationError({"email": [_("Dejá al menos un dato de contacto: email, teléfono, WhatsApp o web.")]})
+        return attrs
+
+
+class ReceivedQuoteSerializer(serializers.ModelSerializer):
+    """Pedido de presupuesto que recibió el profesional (con los datos de contacto del navegante)."""
+
+    specialty = serializers.CharField(source="specialty.name", read_only=True, default=None)
+    can_answer = serializers.SerializerMethodField()
+
+    class Meta:
+        model = QuoteRequest
+        fields = [
+            "id", "specialty", "boat_description", "details", "location", "needed_by", "contact_name",
+            "contact_email", "contact_phone", "status", "response", "responded_at", "created_at", "can_answer",
+        ]
+
+    def get_can_answer(self, quote):
+        return quote.status not in (QuoteStatus.CANCELLED, QuoteStatus.CLOSED)
+
+
+class QuoteAnswerSerializer(serializers.Serializer):
+    """Respuesta del profesional: un texto (queda «Respondido») o cerrar el pedido (por ejemplo, si no lo puede hacer)."""
+
+    response = serializers.CharField(max_length=2000, required=False, allow_blank=True)
+    close = serializers.BooleanField(required=False, default=False)
+
+    def validate(self, attrs):
+        attrs["response"] = attrs.get("response", "").strip()
+        if not attrs["close"] and len(attrs["response"]) < 2:
+            raise serializers.ValidationError({"response": [_("Escribí tu respuesta.")]})
+        return attrs
