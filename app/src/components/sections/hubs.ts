@@ -1,7 +1,8 @@
 /**
- * Las tres secciones de arriba del inicio (Navegación · Sailor Chat · Ofertas) y lo que va a incluir cada una.
+ * Las tres secciones de arriba del inicio (Navegación · Sailor Chat · Ofertas). Sailor Chat y Ofertas ya tienen su
+ * sección (`href`).
  *
- * Todavía no tienen contenido: su página cuenta qué trae cada una (marcado «Próximamente») y, si es de pago, qué
+ * Las que todavía no tienen contenido (Navegación) muestran una página que cuenta qué trae cada una (marcado «Próximamente») y, si es de pago, qué
  * incluye MSAIL Premium y cómo suscribirse. Para cambiar qué es de pago o sumar algo, se edita esta lista; los textos
  * están en i18n (hubs.<sección>…) y acá se guarda la clave de cada uno.
  */
@@ -26,7 +27,7 @@ export type Hub = {
   /** Va en los accesos de arriba del inicio. */
   inHome: boolean;
   /** Si ya tiene su propia sección, se abre esa en vez de la página de «Próximamente». */
-  href?: '/offers';
+  href?: '/offers' | '/sailor-chat';
   /** Lo que va a incluir. */
   items: { key: string; icon: Icon; title: TextKey; text: TextKey }[];
 };
@@ -52,6 +53,7 @@ export const HUBS: Hub[] = [
     icon: 'chatbubbles-outline',
     premium: true,
     inHome: true,
+    href: '/sailor-chat',
     items: [
       { key: 'live', icon: 'radio-outline', title: 'hubs.sailorChat.items.live.title', text: 'hubs.sailorChat.items.live.text' },
       { key: 'podcasts', icon: 'mic-outline', title: 'hubs.sailorChat.items.podcasts.title', text: 'hubs.sailorChat.items.podcasts.text' },

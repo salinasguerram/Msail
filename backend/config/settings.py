@@ -89,6 +89,7 @@ INSTALLED_APPS = [
     "apps.ranking",
     "apps.store",
     "apps.offers",
+    "apps.sailorchat",
 ]
 
 MIDDLEWARE = [
@@ -456,6 +457,10 @@ UNFOLD = {
                     _admin_link("Suscripciones", "workspace_premium", "admin:premium_subscription_changelist"),
                     _admin_link("Planes", "sell", "admin:premium_plan_changelist"),
                 ],
+            },
+            {
+                "title": "Sailor Chat",
+                "items": [_admin_link("Episodios y transmisiones", "podcasts", "admin:sailorchat_episode_changelist")],
             },
             {
                 "title": "Ofertas",
